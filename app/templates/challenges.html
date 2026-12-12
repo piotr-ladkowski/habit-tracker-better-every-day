@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Wyzwania{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Wyzwania</h1>{% if ctx.friend %}<a class="btn primary" href="/challenges/new">{{ icon('plus') }} Zaproponuj</a>{% endif %}</div>
+<p class="muted">Wyzwanie zaczyna się dopiero, gdy druga osoba je zaakceptuje. Od tej chwili uczestnicy, daty i zasady są zamrożone. Oceniamy każdą osobę osobno względem ustalonych kryteriów, nie średnią.</p>
+{% if not items %}<p>Brak wyzwań.</p>{% endif %}
+<ul class="list">
+{% for it in items %}{% set ch = it.ch %}
+  <li id="c{{ ch.id }}">
+    <h3 class="habit-name">{{ ch.title }}
+      <span class="tag">{% if ch.status == 'proposed' %}propozycja{% elif ch.status == 'declined' %}odrzucone{% elif ch.status == 'cancelled' %}anulowane{% elif ch.status == 'completed' %}zakończone{% else %}aktywne{% endif %}</span></h3>
+    <p class="habit-req">{{ it.desc }} · {{ ch.start_date|short }} – {{ ch.end_date|short }}{% if ch.reward %} · nagroda: {{ ch.reward }}{% endif %}</p>
+    {% if it.res %}
+      <p><strong>{{ labels[it.res.outcome] }}</strong></p>
+      <ul>{% for p in it.res.participants %}
+        <li>{{ ctx.user.display_name if p.user_id == ctx.user.id else (ctx.friend.display_name if ctx.friend else 'Druga osoba') }}:
+          {% if p.value is not none %}{{ p.value|num(1) }} / {{ p.target|num(1) }}{% else %}brak danych{% endif %}
+          {% if p.passed is true %}<span class="state ok">{{ icon('check') }} spełnione</span>{% elif p.passed is false %}<span class="state bad">{{ icon('x') }} niespełnione</span>{% else %}<span class="state na">nie wiadomo jeszcze</span>{% endif %}
+          {% if not p.final %}<span class="muted">(wynik wstępny)</span>{% endif %}{% if p.note %} <span class="muted">{{ p.note }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if it.incoming %}
+    <form method="post" class="actions"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+      <button class="btn primary small" formaction="/challenges/{{ ch.id }}/accept" type="submit">Akceptuję</button>
+      <button class="btn small" formaction="/challenges/{{ ch.id }}/decline" type="submit">Odrzucam</button></form>
+    {% elif ch.status == 'proposed' %}
+    <form method="post" action="/challenges/{{ ch.id }}/decline" class="actions"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+      <span class="muted">Czeka na akceptację drugiej osoby.</span> <button class="btn small quiet" type="submit">Anuluj propozycję</button></form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,130 @@
+name: image
+
+# PRs: lint, test and build the image (nothing is published).
+# Pushes to main: the same checks, then publish ghcr.io/<owner>/better-every-day:<full commit sha>.
+# There is no `latest` tag: deployments pin an exact SHA in Kustomize.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_NAME: better-every-day
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Lock file is current
+        run: uv lock --check
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
+      - name: Unit and integration tests
+        run: uv run pytest
+      - name: Dependency audit
+        run: uv export --frozen --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt" >/dev/null && uv run pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off
+      - name: Install browser
+        run: uv run playwright install --with-deps chromium
+      - name: Browser tests (desktop and mobile)
+        run: uv run pytest -m e2e tests/e2e
+      - name: Render and validate manifests
+        run: |
+          docker run --rm -v "$PWD/deploy/homelab/app:/app:ro" registry.k8s.io/kubectl:v1.33.0 kustomize /app > "$RUNNER_TEMP/rendered.yaml"
+          ! grep -Eq 'kind: Secret|APP_SECRET_KEY' "$RUNNER_TEMP/rendered.yaml"
+          docker run --rm -v "$RUNNER_TEMP/rendered.yaml:/r.yaml:ro" ghcr.io/yannh/kubeconform:latest \
+            -strict -summary -kubernetes-version 1.33.0 -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' /r.yaml
+
+  build:
+    # Pull requests build to prove the image builds; nothing is pushed and no package scope is granted.
+    if: github.event_name == 'pull_request'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: better-every-day:pr
+          build-args: |
+            VCS_REF=${{ github.sha }}
+      - name: Smoke test the non-root, read-only image
+        run: |
+          docker run -d --name smoke --read-only --cap-drop ALL --tmpfs /tmp \
+            -e APP_ENV=development -e APP_BASE_URL=http://localhost:8000 -e DEV_AUTH_ENABLED=true \
+            -e APP_SECRET_KEY="$(openssl rand -hex 32)" -e ALLOWED_EMAILS=a@local.test,b@local.test \
+            -p 8000:8000 better-every-day:pr
+          for i in $(seq 1 30); do curl -fs localhost:8000/readyz && break; sleep 1; done
+          curl -fs localhost:8000/healthz
+          test "$(docker exec smoke id -u)" = "10001"
+
+  publish:
+    # Only an authorised push to main publishes. Create a `release` environment with required
+    # reviewers to make every publication an explicit decision.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image reference (owner must be lower case)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_ENV"
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: |
+            VCS_REF=${{ github.sha }}
+            APP_VERSION=${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+      - name: Publish summary
+        run: |
+          {
+            echo "### Image published"
+            echo ""
+            echo '```'
+            echo "${IMAGE}:${GITHUB_SHA}"
+            echo "${IMAGE}@${{ steps.build.outputs.digest }}"
+            echo '```'
+            echo "Pin it in kustomization.yaml: \`newTag: ${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

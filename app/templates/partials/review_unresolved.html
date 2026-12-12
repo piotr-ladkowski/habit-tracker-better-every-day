@@ -1,0 +1,20 @@
+{% from "_macros.html" import icon with context %}
+<div id="unresolved-body" role="region" aria-label="Niezapisane pozycje">
+  {% if message %}<p class="notice ok" role="status">{{ message }}</p>{% endif %}
+  {% if unresolved.empty %}
+    <p class="state ok">{{ icon('check') }} Wszystko z tego tygodnia jest zapisane.</p>
+  {% else %}
+    <p class="muted">Niezapisane dni nie liczą się jako sukces ani jako potwierdzone pominięcie. Zdecyduj, co się wydarzyło.</p>
+    {% if unresolved.days %}
+    <ul class="list">{% for x in unresolved.days %}<li>{{ x.name }} · {{ x.day|date }}
+      <a class="btn small" href="/?d={{ x.day.isoformat() }}">Uzupełnij</a>
+      <button class="btn small" type="button" hx-post="/review/resolve" hx-target="#unresolved-body" hx-swap="outerHTML" hx-vals='{"habit_id": {{ x.habit_id }}, "date": "{{ x.day.isoformat() }}", "week": "{{ ws.isoformat() }}"}'>To było pominięcie</button></li>{% endfor %}</ul>
+    <p><button class="btn small" type="button" hx-post="/review/resolve-all" hx-target="#unresolved-body" hx-swap="outerHTML" hx-vals='{"week": "{{ ws.isoformat() }}"}'>Zapisz wszystkie niezapisane jako pominięte</button> <span class="muted">Możesz to potem poprawić w kalendarzu.</span></p>
+    {% endif %}
+    {% if unresolved.quotas %}
+    <ul class="list">{% for q in unresolved.quotas %}<li>{{ q.name }}: {{ q.counted }} z {{ q.target }} ({{ q.period.start|short }}–{{ q.period.end|short }})
+      <button class="btn small" type="button" hx-post="/review/confirm" hx-target="#unresolved-body" hx-swap="outerHTML" hx-vals='{"habit_id": {{ q.habit_id }}, "period_start": "{{ q.period.start.isoformat() }}", "week": "{{ ws.isoformat() }}"}'>Potwierdzam: nic więcej</button>
+      <a class="btn small" href="/calendar?habit={{ q.habit_id }}">Uzupełnij wpisy</a></li>{% endfor %}</ul>
+    {% endif %}
+  {% endif %}
+</div>

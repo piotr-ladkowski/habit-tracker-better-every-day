@@ -1,0 +1,14 @@
+<h2>Nawyki w okresie</h2>
+<nav class="filters" aria-label="Okres">{% for k, lbl in [('week','Ten tydzień'),('prev_week','Poprzedni tydzień'),('month','Ten miesiąc'),('30d','30 dni')] %}<a href="#" hx-get="/analytics/section/habits?w={{ k }}" hx-target="#sec-habits" hx-swap="innerHTML" {% if k == key %}aria-current="true"{% endif %}>{{ lbl }}</a>{% endfor %}</nav>
+<p class="muted">{{ fmt_range(win.start, win.end) }}</p>
+{% if not rows %}<p class="muted">Brak danych w tym okresie.</p>{% else %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Nawyk</th><th class="num">Priorytet</th><th class="num">Habit</th><th class="num">Consistency</th><th class="num">Pełne / min. / pominięte / niezapisane</th><th class="num">Seria</th><th class="num">Comeback Rate</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.name }}</td><td class="num">{{ r.weight }}</td>
+    <td class="num">{{ (r.st.habit_rate*100 if r.st.habit_rate is not none else none)|pct }}</td>
+    <td class="num">{{ (r.st.consistency_rate*100 if r.st.consistency_rate is not none else none)|pct }}</td>
+    <td class="num">{{ r.st.full }} / {{ r.st.minimum }} / {{ r.st.missed }} / {{ r.st.unlogged }}</td>
+    <td class="num">{{ r.streak.current }} (rekord {{ r.streak.longest }})</td>
+    <td class="num">{{ r.streak.comeback_rate|pct }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">Priorytet a realizacja: wyższy priorytet oznacza większą wagę w Habit Score. Jeśli ważny nawyk ma niski wynik, to zwykle najlepsze miejsce na ułatwienie planu.</p>
+{% endif %}

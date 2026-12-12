@@ -1,0 +1,10 @@
+<div id="today-summary" {% if oob %}hx-swap-oob="true"{% endif %}>
+  {% if view.due %}
+  <div class="summary" aria-label="Postęp dnia">
+    <strong>{{ view.done }} z {{ view.due }}</strong>
+    <span class="muted">{% if view.remaining %}zostało {{ view.remaining }}{% else %}wszystko zapisane{% endif %}</span>
+    <progress class="meter grow" max="{{ view.due }}" value="{{ view.done }}" aria-label="Zapisane dziś: {{ view.done }} z {{ view.due }}">{{ view.done }} z {{ view.due }}</progress>
+  </div>
+  {% endif %}
+  {% if view.hint %}<p class="sticky-hint">{{ view.hint.text }}</p>{% endif %}
+</div>

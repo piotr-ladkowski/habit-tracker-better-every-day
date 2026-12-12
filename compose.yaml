@@ -1,0 +1,50 @@
+# Local development only. Uses development auth (no Cloudflare), a separate local database volume
+# and fake data. Never use this file, or these values, for a real deployment.
+#   docker compose up --build
+#   docker compose --profile seed run --rm seed       # optional demo data for two fake people
+# Then open http://localhost:8000 (switch person at /dev/login).
+name: better-every-day-dev
+
+services:
+  app:
+    build: .
+    image: better-every-day:dev
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      APP_ENV: development
+      APP_BASE_URL: http://localhost:8000
+      APP_TIMEZONE: Europe/Warsaw
+      LOG_LEVEL: INFO
+      DEV_AUTH_ENABLED: "true"
+      ALLOWED_EMAILS: demo.one@local.test,demo.two@local.test
+      # Not a secret: development only, refused outright when APP_ENV=production.
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-local-development-only-key-0123456789abcdef}
+      OTEL_TRACES_EXPORTER: none
+    volumes:
+      - dev-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  seed:
+    profiles: ["seed"]
+    image: better-every-day:dev
+    depends_on: [app]
+    command: ["python", "-m", "app.cli", "seed-demo", "--weeks", "26"]
+    environment:
+      APP_ENV: development
+      APP_BASE_URL: http://localhost:8000
+      DEV_AUTH_ENABLED: "true"
+      ALLOWED_EMAILS: demo.one@local.test,demo.two@local.test
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-local-development-only-key-0123456789abcdef}
+    volumes:
+      - dev-data:/data
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+
+volumes:
+  dev-data:

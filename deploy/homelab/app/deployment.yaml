@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: better-every-day
+  labels:
+    app.kubernetes.io/name: better-every-day
+    app.kubernetes.io/part-of: better-every-day
+spec:
+  replicas: 1 # SQLite has a single writer: never raise this.
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate # the old pod must release the volume before the new one starts
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: better-every-day
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: better-every-day
+        app.kubernetes.io/part-of: better-every-day
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false # the app never talks to the Kubernetes API
+      # For a private GHCR package, create the pull secret by hand (see README.md) and uncomment:
+      # imagePullSecrets:
+      #   - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/REPLACE_OWNER/better-every-day
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: better-every-day-config
+            - secretRef:
+                name: better-every-day-secrets # created manually, see secrets.example.yaml
+          env:
+            # Downward API values must be declared BEFORE OTEL_RESOURCE_ATTRIBUTES: $(VAR)
+            # expansion only sees variables defined earlier in the list.
+            - name: K8S_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: deployment.environment=homelab,service.namespace=better-every-day,service.instance.id=$(K8S_POD_NAME),k8s.pod.name=$(K8S_POD_NAME),k8s.namespace.name=$(K8S_NAMESPACE),k8s.node.name=$(K8S_NODE_NAME),k8s.deployment.name=better-every-day
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60 # up to 2 minutes for a first migration
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: better-every-day-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

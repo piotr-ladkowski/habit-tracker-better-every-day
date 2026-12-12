@@ -1,0 +1,9 @@
+<h2>Rytm tygodnia</h2>
+<p class="muted">Dni zapisane od {{ start|short }}. Liczą się tylko zaplanowane, niewstrzymane dni z wpisem. Dnie bez wpisu nie są zgadywane.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Dzień tygodnia</th><th class="num">Zapisane</th><th class="num">Zaliczone</th><th class="num">Udział</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ weekdays[r.weekday] }}</td><td class="num">{{ r.due }}</td><td class="num">{{ r.done }}</td><td class="num">{{ r.rate|pct if r.due >= 8 else 'za mało danych' }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">Udział pokazujemy dopiero od 8 zapisanych dni w danym dniu tygodnia.</p>
+<h2>Kompletność danych</h2>
+<div class="table-wrap"><table><thead><tr><th>Tydzień od</th><th class="num">Kompletność</th><th>Stan</th></tr></thead>
+<tbody>{% for p in series|reverse %}<tr><td>{{ p.period.start|short }}</td><td class="num">{{ p.score.completeness|pct }}</td><td>{{ {'final':'końcowy','open':'trwa','incomplete':'niepełne dane','no_data':'brak danych'}[p.score.state] }}</td></tr>{% endfor %}</tbody></table></div>

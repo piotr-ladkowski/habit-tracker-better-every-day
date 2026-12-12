@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Analizy{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block head %}<script src="{{ static('vendor/chart-4.6.3.umd.min.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Analizy</h1><a href="/help#wyniki">Jak liczymy wyniki</a></div>
+<p class="muted">Pokazujemy tylko wnioski, które dane naprawdę wspierają. Przy zbyt małej próbie lub niekompletnych danych lepiej nic nie twierdzić.</p>
+<section id="sec-trend" hx-get="/analytics/section/trend" hx-trigger="load" hx-swap="innerHTML"><p class="muted">Ładowanie trendów…</p></section>
+<section id="sec-habits" hx-get="/analytics/section/habits" hx-trigger="load" hx-swap="innerHTML"></section>
+<section id="sec-rhythm" hx-get="/analytics/section/rhythm" hx-trigger="load" hx-swap="innerHTML"></section>
+<section id="sec-checkins" hx-get="/analytics/section/checkins" hx-trigger="load" hx-swap="innerHTML"></section>
+{% endblock %}

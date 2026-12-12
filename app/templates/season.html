@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ sea.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ sea.name }}</h1><a href="/seasons">← Sezony</a></div>
+<p>{{ fmt_range(sea.start_date, sea.end_date) }} · {{ {'active':'aktywny','completed':'zakończony','planned':'planowany'}[sea.status] }}{% if cur_week %} · tydzień {{ cur_week }} z {{ weeks }}{% endif %}</p>
+<h2>Fazy (wskazówki)</h2>
+<ul class="list">{% for name, text, a, b in phases %}<li {% if cur_week and a <= cur_week <= b %}aria-current="true"{% endif %}><strong>{{ name }}</strong> (tyg. {{ a }}{{ '–' ~ b if b != a }}){% if cur_week and a <= cur_week <= b %} <span class="tag">teraz</span>{% endif %}<br><span class="muted">{{ text }}</span></li>{% endfor %}</ul>
+
+<h2>Wyniki</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Osoba</th><th class="num">Habit Score</th><th class="num">Consistency Score</th><th class="num">Kompletność</th><th>Stan</th></tr></thead>
+  <tbody>{% for p in stats %}<tr><td>{{ names[p.user_id] }}</td><td class="num">{{ p.habit_score|pct(1) }}</td><td class="num">{{ p.consistency_score|pct(1) }}</td><td class="num">{{ p.completeness|pct }}</td><td>{{ {'final':'końcowy','open':'trwa','incomplete':'niepełne dane','no_data':'brak danych'}[p.state] }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">Cel sezonu: {{ sea.settings.get('target_pct', 85) }}% Habit Score (ustawienie domyślne, nie naukowe optimum).</p>
+{% if sea.status == 'completed' and saved %}
+<h2>Zapisane wyniki końcowe</h2>
+<p class="muted">Zapisane {{ sea.final_stats.saved_on }}. Jeśli później poprawisz wpisy, powyższe wyniki zostaną przeliczone, a ten zapis zostaje jako historia.</p>
+<ul>{% for uid, v in saved.items() %}<li>{{ names[uid|int] }}: Habit {{ v.habit_score|pct(1) }}, Consistency {{ v.consistency_score|pct(1) }}, kompletność {{ (v.completeness*100 if v.completeness is not none else none)|pct }}</li>{% endfor %}</ul>
+{% endif %}
+{% if goals %}<h2>Cele sezonu</h2><ul>{% for g in goals %}<li><a href="/goals/{{ g.id }}">{{ g.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% if challenges %}<h2>Wyzwania sezonu</h2><ul>{% for c in challenges %}<li><a href="/challenges#c{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% if sea.review_summary %}<h2>Podsumowanie</h2><p>{{ sea.review_summary|nl2br }}</p>{% endif %}
+
+{% if can_complete %}
+<h2>Zakończ sezon</h2>
+<form method="post" action="/seasons/{{ sea.id }}/complete"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <label for="summary">Krótkie podsumowanie: co działało, co zmieniasz w następnym sezonie?</label>
+  <textarea id="summary" name="summary" maxlength="4000"></textarea>
+  <p class="hint">Nawyki przechodzą do następnego sezonu bez kopiowania. Zmiany wprowadzasz w ich ustawieniach i działają od dnia zmiany. Wyniki tego sezonu zostają wyjaśnialne.</p>
+  <div class="actions"><button class="btn primary" type="submit">Zakończ sezon</button></div>
+</form>
+{% elif sea.status == 'completed' %}
+<h2>Następny sezon</h2>
+<p>Przejrzyj <a href="/habits">nawyki</a> (priorytety, minimum, plan awaryjny), a potem <a href="/seasons">rozpocznij kolejny sezon</a>.</p>
+{% endif %}
+{% endblock %}

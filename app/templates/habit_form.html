@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Nowy nawyk{% endblock %}
+{% block content %}
+<h1>Nowy nawyk</h1>
+{% if not f.name and not f.template_key %}
+<p class="muted">Zacznij od szablonu (możesz zmienić w nim wszystko):
+{% for key, t in templates.items() %}<a href="/habits/new?template={{ key }}">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+{% endif %}
+<form method="post" action="/habits">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  {% include "_habit_fields.html" %}
+  <details class="more"><summary>Początek historii</summary>
+    <label for="start_date">Zaczynam od dnia (domyślnie dziś)</label>
+    <input id="start_date" name="start_date" type="date" max="{{ ctx.today.isoformat() }}" value="">
+    <p class="hint">Wcześniejsza data pozwala uzupełnić historię. Dni bez wpisu liczą się jako niezapisane, nigdy jako sukces.</p>
+  </details>
+  <div class="actions"><button class="btn primary" type="submit">Zapisz nawyk</button><a class="btn" href="/habits">Anuluj</a></div>
+</form>
+{% endblock %}

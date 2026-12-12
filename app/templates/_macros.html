@@ -1,0 +1,16 @@
+{% macro icon(name) %}<svg class="i" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+{% macro nav_link(href, label, key) %}<a href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+{% macro state_label(state) -%}
+  {%- if state == 'full' %}<span class="state full">{{ icon('check') }} Wykonane</span>
+  {%- elif state == 'minimum' %}<span class="state minimum">{{ icon('minus') }} Minimum</span>
+  {%- elif state == 'missed' %}<span class="state missed">{{ icon('x') }} Pominięte</span>
+  {%- else %}<span class="state none">{{ icon('circle') }} Czeka</span>{% endif -%}
+{%- endmacro %}
+{% macro score(label_key, value, change=None, final=None) -%}
+  {% set g = SCORE_GLOSS[label_key] %}
+  <div class="metric"><dt><abbr title="{{ g[1] }}">{{ g[0] }}</abbr></dt>
+  <dd>{{ value|pct(1) }}{% if change is not none %} <small>{{ change|trend }} {{ change|pp }}</small>{% endif %}
+  {% if final is not none %}<br><small>{{ 'wynik końcowy' if final else 'wynik wstępny' }}</small>{% endif %}</dd></div>
+{%- endmacro %}
+{% macro error_list(items) %}{% if items %}<ul class="errors" role="alert">{% for e in items %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}{% endmacro %}
+{% macro csrf_field(ctx) %}<input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">{% endmacro %}

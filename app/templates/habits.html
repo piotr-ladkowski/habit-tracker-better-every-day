@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Nawyki{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Nawyki</h1>
+  <div class="actions flush"><a class="btn primary" href="/habits/new">{{ icon('plus') }} Nowy nawyk</a>
+  <a class="btn" href="/pauses">{{ icon('pause') }} Pauzy</a></div></div>
+
+{% if not active %}
+<p>Nie masz jeszcze nawyków. Zacznij od szablonu i zmień w nim wszystko, co chcesz:</p>
+<ul>{% for key, t in templates.items() %}<li><a href="/habits/new?template={{ key }}">{{ t.name }}</a></li>{% endfor %}</ul>
+{% else %}
+<ul class="list">
+  {% for e in active %}
+  <li>
+    <h3 class="habit-name"><a href="/habits/{{ e.info.id }}">{{ e.v.name }}</a></h3>
+    <p class="habit-req">{{ e.schedule }} · priorytet {{ e.v.weight }} ({{ priorities[e.v.weight]|lower }}) · {{ stages[e.v.stage]|lower }}
+      {% if e.v.visibility == 'private' %}· {{ icon('lock') }} prywatny{% endif %}
+      {% if e.pending %}· <span class="tag">zmiana od {{ e.latest.effective_from|short }}</span>{% endif %}</p>
+    <p class="habit-req">{% if e.v.minimum_text %}Minimum: {{ e.v.minimum_text }}{% endif %}{% if e.v.minimum_text and e.v.full_text %} · {% endif %}{% if e.v.full_text %}Cel: {{ e.v.full_text }}{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+<details class="more"><summary>Zacznij od szablonu</summary>
+  <ul>{% for key, t in templates.items() %}<li><a href="/habits/new?template={{ key }}">{{ t.name }}</a></li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+{% if archived %}
+<h2>Zarchiwizowane</h2>
+<ul class="list">
+  {% for e in archived %}
+  <li><a href="/habits/{{ e.info.id }}">{{ e.latest.name }}</a>
+    <form method="post" action="/habits/{{ e.info.id }}/restore" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><button class="btn small quiet" type="submit">Przywróć</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if pauses %}<p class="muted">Aktywne lub zaplanowane pauzy: {{ pauses|length }}. <a href="/pauses">Zobacz</a></p>{% endif %}
+{% endblock %}

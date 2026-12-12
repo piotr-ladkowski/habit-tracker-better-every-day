@@ -1,0 +1,49 @@
+{% from "_macros.html" import icon, state_label with context %}
+{% set tgt = '#h-' ~ r.habit_id %}
+<li class="habit" id="h-{{ r.habit_id }}" data-row data-save="{{ 'saved' if saved else 'idle' }}">
+  <div>
+    <h3 class="habit-name">{{ r.name }}</h3>
+    {% if r.kind == 'fixed' %}
+      <p class="habit-req">{% if r.minimum_text %}Minimum: {{ r.minimum_text }}{% endif %}{% if r.minimum_text and r.full_text %} · {% endif %}{% if r.full_text %}Cel: {{ r.full_text }}{% endif %}</p>
+    {% else %}
+      <p class="habit-req">{{ r.quota_text }}{% if r.quota and r.quota.target and r.quota.counted >= r.quota.target %} · cel osiągnięty{% endif %}</p>
+      {% if r.minimum_text or r.full_text %}<p class="habit-req">{% if r.minimum_text %}Minimum: {{ r.minimum_text }}{% endif %}{% if r.minimum_text and r.full_text %} · {% endif %}{% if r.full_text %}Cel: {{ r.full_text }}{% endif %}</p>{% endif %}
+    {% endif %}
+    {% if r.trigger and not r.state %}<p class="habit-cue">{{ r.trigger }}{% if r.identity %} · {{ r.identity }}{% endif %}</p>{% endif %}
+  </div>
+  <div class="habit-actions">
+    {% if r.can_minimum or r.state == 'minimum' %}
+    <button class="btn main" type="button" aria-pressed="{{ 'true' if r.state == 'minimum' else 'false' }}"
+      hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
+      hx-vals='{"date": "{{ day.isoformat() }}", "state": "minimum", "rev": {{ r.revision }}}'>{{ icon('minus') }} Minimum</button>
+    {% endif %}
+    <button class="btn main {{ '' if r.can_minimum else 'primary' }}" type="button" aria-pressed="{{ 'true' if r.state == 'full' else 'false' }}"
+      hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
+      hx-vals='{"date": "{{ day.isoformat() }}", "state": "full", "rev": {{ r.revision }}}'>{{ icon('check') }} {% if r.kind == 'quota' and not r.can_minimum %}Zapisz: {{ r.name|lower }}{% else %}Wykonane{% endif %}</button>
+    {% if r.state %}
+    <button class="btn quiet small" type="button" hx-post="/entries/{{ r.habit_id }}/undo" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
+      hx-vals='{"date": "{{ day.isoformat() }}", "rev": {{ r.revision }}}'>{{ icon('undo-2') }} Cofnij</button>
+    {% endif %}
+  </div>
+  <p class="save-msg" role="status"><span data-msg>{% if message %}{{ message }}{% elif r.state %}{{ state_label(r.state) }}{% endif %}</span>
+    <button class="btn small" type="button" data-retry hidden>{{ icon('refresh-cw') }} Ponów</button></p>
+  <details class="more">
+    <summary>Szczegóły</summary>
+    <form hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop">
+      <input type="hidden" name="date" value="{{ day.isoformat() }}">
+      <input type="hidden" name="rev" value="{{ r.revision }}">
+      <fieldset><legend>Status</legend>
+        {% if r.unit %}<label class="inline"><input type="radio" name="state" value="auto" checked> Wg wartości</label>{% endif %}
+        <label class="inline"><input type="radio" name="state" value="full" {{ 'checked' if r.state == 'full' and not r.unit }}> Wykonane</label>
+        <label class="inline"><input type="radio" name="state" value="minimum" {{ 'checked' if r.state == 'minimum' and not r.unit }}> Minimum</label>
+        {% if r.kind == 'fixed' %}<label class="inline"><input type="radio" name="state" value="missed" {{ 'checked' if r.state == 'missed' and not r.unit }}> Nie dziś</label>{% endif %}
+      </fieldset>
+      {% if r.unit %}<label for="v-{{ r.habit_id }}">Wartość ({{ r.unit }})</label>
+      <input id="v-{{ r.habit_id }}" type="number" name="value" step="any" value="{{ r.value if r.value is not none }}">{% endif %}
+      <label for="n-{{ r.habit_id }}">Notatka (prywatna)</label>
+      <textarea id="n-{{ r.habit_id }}" name="note" maxlength="2000">{{ r.note }}</textarea>
+      {% if r.fallback or r.obstacle %}<p class="hint">{% if r.obstacle %}Przeszkoda: {{ r.obstacle }}. {% endif %}{% if r.fallback %}Plan awaryjny: {{ r.fallback }}.{% endif %}</p>{% endif %}
+      <div class="actions"><button class="btn primary small" type="submit">Zapisz</button></div>
+    </form>
+  </details>
+</li>

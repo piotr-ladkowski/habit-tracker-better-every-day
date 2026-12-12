@@ -1,0 +1,11 @@
+<div>
+  <p><strong>{{ pv.days }} {{ pv.days|plural('dzień', 'dni', 'dni') }}</strong>: {{ pv.start|date }} – {{ pv.end|date }}</p>
+  {% if pv.lines %}
+  <ul>{% for l in pv.lines %}<li><strong>{{ l.name }}</strong>: {{ l.text }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">Ta pauza nie zmienia żadnych celów.</p>{% endif %}
+  {% if pv.retroactive %}
+  <p class="notice warn">Pauza obejmuje dni z przeszłości. To korekta historii: zostanie zapisana w dzienniku zmian.
+    {% if pv.misses_covered %} Obejmuje <strong>{{ pv.misses_covered }}</strong> wcześniej zapisanych pominięć, które przestaną się liczyć.{% endif %}</p>
+  <label class="inline"><input type="checkbox" name="retro" value="1"> Rozumiem i chcę zapisać tę korektę</label>
+  {% endif %}
+</div>

@@ -1,0 +1,8 @@
+<h2>Energia i nastrój (prywatne)</h2>
+{% if not assoc %}
+<p class="muted">Za mało danych na wnioski. Pokazujemy zależności dopiero, gdy są co najmniej {{ min_pairs }} dni z check-inem i po co najmniej {{ min_group }} dni w obu grupach (zrobione / niezrobione). Masz {{ n }} check-inów.</p>
+{% else %}
+<div class="table-wrap"><table><thead><tr><th>Nawyk</th><th>Miara</th><th class="num">Dni zrobione (n)</th><th class="num">Dni niezrobione (n)</th><th class="num">Średnie</th><th class="num">Różnica (95% przedział)</th></tr></thead>
+<tbody>{% for a in assoc %}<tr><td>{{ a.habit_name }}</td><td>{{ a.metric }}</td><td class="num">{{ a.n_done }}</td><td class="num">{{ a.n_other }}</td><td class="num">{{ a.mean_done|num(2) }} vs {{ a.mean_other|num(2) }}</td><td class="num">{{ a.diff|num(2) }} ± {{ a.ci|num(2) }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">To eksploracja, nie dowód. Zależność nie oznacza przyczyny, a wyniki nie są diagnozą. Check-iny są prywatne i nie wchodzą do żadnego wyniku.</p>
+{% endif %}

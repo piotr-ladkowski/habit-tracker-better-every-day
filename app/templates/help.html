@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Jak to działa{% endblock %}
+{% block content %}
+<h1>Jak to działa</h1>
+<p>Better Every Day ma jedno zadanie: pomóc Wam robić małe rzeczy regularnie i wracać po potknięciach bez poczucia winy. Poniżej opisujemy, skąd biorą się pomysły i jak liczone są wyniki. Pełne źródła są w pliku <code>docs/methodology.md</code>.</p>
+
+<h2>Pomysły i ich status</h2>
+<p class="muted">Rozróżniamy: <strong>badanie</strong> (wynik opublikowanych badań), <strong>praktyka</strong> (rada z książki, która jest dobrze przyjęta, ale nie jest wynikiem kontrolowanych badań) i <strong>wybór produktu</strong> (nasza decyzja projektowa).</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Pomysł</th><th>Status</th><th>W aplikacji</th></tr></thead>
+  <tbody>
+    <tr><td>Mała wersja nawyku, wyzwalacz po istniejącej czynności, odpowiednie otoczenie, natychmiastowa informacja zwrotna (Fogg, Clear)</td><td>praktyka</td><td>Pola „wersja minimalna”, „po czym”, „gdzie”, zapis jednym dotknięciem</td></tr>
+    <tr><td>Plan „jeśli X, to Y” zwiększa szansę wykonania zamiaru (Gollwitzer; Gollwitzer i Sheeran)</td><td>badanie</td><td>Pola „przeszkoda” i „jeśli to się zdarzy, to…”</td></tr>
+    <tr><td>Wyobrażenie przeszkód obok celu (Oettingen)</td><td>badanie i praktyka</td><td>Plan awaryjny przy każdym nawyku</td></tr>
+    <tr><td>Śledzenie postępu pomaga osiągać cele; skutek jest większy, gdy postęp jest zapisany lub jawny (Harkin i in.)</td><td>badanie</td><td>Widoczne małe postępy, wspólny widok wyników</td></tr>
+    <tr><td>Tworzenie nawyku trwa bardzo różnie (w badaniu: od 18 do 254 dni) i jedno pominięcie nie psuje procesu (Lally i in.)</td><td>badanie</td><td>Brak obietnicy „21 dni”, zasada „nigdy dwa razy”, okresowe pytania o automatyzm</td></tr>
+    <tr><td>Autonomia, kompetencja i więź wspierają motywację (Deci i Ryan; Pink)</td><td>badanie i praktyka</td><td>Własne plany i wagi, dobrowolna współpraca, widoczny postęp</td></tr>
+    <tr><td>Planowanie w cyklach, cotygodniowy przegląd, porównywanie z dawnym sobą (Moran; Sullivan i Hardy)</td><td>praktyka</td><td>Sezony po 12 tygodni, przegląd tygodnia, porównanie z równoważnym okresem</td></tr>
+    <tr><td>Domyślnie: minimum liczy się 50%, sezon trwa 12 tygodni, cel to 85%</td><td>wybór produktu</td><td>Konfigurowalne wartości domyślne, nie optimum naukowe</td></tr>
+  </tbody></table></div>
+
+<h2 id="wyniki">Jak liczymy wyniki</h2>
+<p>Dla każdego nawyku liczymy, ile razy miał się wydarzyć (<strong>T</strong>), ile punktów zdobyłeś(-aś) (<strong>E</strong>: pełne zaliczenie = 1, minimum = 0,5 domyślnie) i ile razy w ogóle się udało (<strong>Q</strong>: pełne lub minimum).</p>
+<ul>
+  <li><strong>Habit Score</strong> (jakość realizacji): średnia ważona z min(1, E/T). Waga to Twój priorytet nawyku (1–5).</li>
+  <li><strong>Consistency Score</strong> (regularność): ta sama średnia, ale z min(1, Q/T), więc minimum liczy się w całości.</li>
+  <li><strong>Team Score</strong>: średnia Habit Score obu osób. Każda osoba ma równy wpływ.</li>
+  <li><strong>Comeback Rate</strong> (powroty): jak często po potwierdzonym pominięciu udaje się przy następnej okazji.</li>
+</ul>
+<h3>Przykłady</h3>
+<ul>
+  <li>Cztery pełne i trzy minimum medytacje w siedem dni: E = 4 + 3 × 0,5 = 5,5 z 7, czyli <strong>Habit Score 78,57%</strong>, a Q = 7 z 7, czyli <strong>Consistency Score 100%</strong>.</li>
+  <li>Trzy treningi minimum przy celu 3 w tygodniu: Q = 3, E = 1,5: <strong>100% Consistency</strong>, <strong>50% Habit</strong>. Dodatkowy pełny trening zastępuje jedno minimum w punktach.</li>
+  <li>Ten sam tydzień przy innym ustawieniu „ile liczy się minimum”: 30% → 70,0%; 50% → 78,6%; 70% → 87,1%. Cel 85% w tym przykładzie (4 pełne + 3 minimum) osiągniesz dopiero przy zaliczeniu minimum od 65%. To są ustawienia, nie prawo natury.</li>
+  <li>Waga: nawyk o priorytecie 5 i nawyk o priorytecie 1. Pominięcie ważnego nawyku kosztuje pięć razy więcej niż drobnego.</li>
+  <li>Cel „3 razy w tygodniu” przy pauzie przez trzy dni: dostępne są 4 dni z 7, więc cel spada do min(4, ⌈3 × 4 / 7⌉) = 2.</li>
+</ul>
+<h3>Zasady uczciwości</h3>
+<ul>
+  <li><strong>Brak danych nigdy nie poprawia wyniku.</strong> Niezapisany dzień to „niezapisane”, nie sukces i nie potwierdzone pominięcie. Wynik jest wtedy wstępny.</li>
+  <li><strong>Cele okresowe</strong> (N razy w tygodniu/miesiącu) liczą się raz, w okresie, w którym się kończą. Trwający okres jest pokazany osobno.</li>
+  <li><strong>Porównania</strong> dotyczą równoważnych okresów: wtorek z wtorkiem poprzedniego tygodnia.</li>
+  <li><strong>Wyniki nie mówią o wysiłku ani wartości człowieka.</strong> Łatwiejszy plan może dać wyższy wynik. Porównuj się przede wszystkim z samym sobą sprzed tygodni.</li>
+</ul>
+
+<h2>Prywatność</h2>
+<ul>
+  <li>Druga osoba widzi tylko łączne wyniki (jeśli je udostępniasz w ustawieniach) oraz nazwy i postęp rzeczy oznaczonych jako „wspólne”.</li>
+  <li>Notatki, nastrój, energia, refleksje, prywatne cele i niezakończone przeglądy są zawsze tylko Twoje.</li>
+  <li>Prywatny nawyk liczy się do Twoich łącznych wyników, ale jego nazwa i szczegóły nie są nigdzie widoczne.</li>
+</ul>
+<h2>Osiągnięcia</h2>
+<ul>{% for k, name in ACH_NAMES.items() %}<li><strong>{{ name }}</strong>: {{ ACH_TEXT[k] }}</li>{% endfor %}</ul>
+<p class="muted">Bez punktów, walut ani poziomów. Osiągnięcie przyznane za prawdziwe zdarzenie nie znika, gdy seria się przerwie. Jeśli korekta danych zmieni fakty, wpis zostaje oznaczony jako unieważniony.</p>
+{% endblock %}

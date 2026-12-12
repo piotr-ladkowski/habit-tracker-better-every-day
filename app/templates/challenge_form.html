@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_list with context %}
+{% block title %}Nowe wyzwanie{% endblock %}
+{% block content %}
+<h1>Zaproponuj wyzwanie</h1>
+{{ error_list(errors) }}
+<form method="post" action="/challenges"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <label for="title">Nazwa</label><input id="title" name="title" type="text" required maxlength="120">
+  <label for="kind">Rodzaj</label>
+  <select id="kind" name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+  <div class="field-row">
+    <div><label for="threshold">Próg (%), jeśli dotyczy</label><input id="threshold" name="threshold" type="text" inputmode="decimal" value="85"></div>
+    <div><label for="days">Liczba dni (wspólny nawyk)</label><input id="days" name="days" type="number" min="1"></div>
+    <div><label for="weeks">Liczba tygodni (utrzymanie)</label><input id="weeks" name="weeks" type="number" min="1"></div>
+    <div><label for="pp">Poprawa (pp)</label><input id="pp" name="pp" type="text" inputmode="decimal"></div>
+  </div>
+  <label for="common_habit_id">Wspólny nawyk (dla „N dni”)</label>
+  <select id="common_habit_id" name="common_habit_id"><option value="">—</option>{% for c in commons %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+  <div class="field-row">
+    <div><label for="start">Start</label><input id="start" name="start" type="date" required value="{{ start.isoformat() }}" min="{{ ctx.today.isoformat() }}"></div>
+    <div><label for="end">Koniec (włącznie)</label><input id="end" name="end" type="date" required value="{{ end.isoformat() }}"></div>
+  </div>
+  <label for="reward">Nagroda w prawdziwym życiu (opcjonalnie)</label><input id="reward" name="reward" type="text" maxlength="160" placeholder="np. wspólna kolacja">
+  <p class="hint">Po zaakceptowaniu przez drugą osobę zasady, daty i uczestników nie da się zmienić.</p>
+  <div class="actions"><button class="btn primary" type="submit">Wyślij propozycję</button><a class="btn" href="/challenges">Anuluj</a></div>
+</form>
+{% endblock %}

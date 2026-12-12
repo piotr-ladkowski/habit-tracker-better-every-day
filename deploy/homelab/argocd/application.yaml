@@ -1,0 +1,24 @@
+# -> homelab-gitops/bootstrap/applications/better-every-day.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: better-every-day
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: shared-restricted-projects
+  source:
+    # Use the SSH URL your AppProject already allows for the GitOps repository.
+    repoURL: git@github.com:REPLACE_OWNER/homelab-gitops.git
+    targetRevision: main
+    path: apps/shared-apps/better-every-day
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: better-every-day
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

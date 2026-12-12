@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sezony{% endblock %}
+{% block content %}
+<h1>Sezony</h1>
+<p class="muted">Sezon to zwykle 12 tygodni wspólnego planowania, z niezależnymi planami każdej osoby. Fazy to wskazówki, nie obowiązkowe podnoszenie poprzeczki.</p>
+{% if current %}<p>Trwa: <a href="/seasons/{{ current.id }}">{{ current.name }}</a> ({{ fmt_range(current.start_date, current.end_date) }})</p>{% endif %}
+{% if seasons %}<ul class="list">{% for x in seasons %}<li><a href="/seasons/{{ x.id }}">{{ x.name }}</a> · {{ fmt_range(x.start_date, x.end_date) }} · {{ {'active':'aktywny','completed':'zakończony','planned':'planowany'}[x.status] }}</li>{% endfor %}</ul>{% else %}<p>Nie ma jeszcze sezonów.</p>{% endif %}
+
+{% if not has_active %}
+<h2>Rozpocznij sezon</h2>
+<form method="post" action="/seasons"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <label for="name">Nazwa</label><input id="name" name="name" type="text" required maxlength="80" value="Sezon">
+  <div class="field-row">
+    <div><label for="start">Start</label><input id="start" name="start" type="date" required value="{{ suggested.isoformat() }}"></div>
+    <div><label for="weeks">Liczba tygodni</label><input id="weeks" name="weeks" type="number" min="4" max="26" value="{{ defaults.weeks }}"></div>
+  </div>
+  <details class="more"><summary>Ustawienia (wartości domyślne, nie reguły naukowe)</summary>
+    <label for="min_credit_pct">Domyślne zaliczenie minimum (%)</label><input id="min_credit_pct" name="min_credit_pct" type="number" min="10" max="90" value="{{ defaults.min_credit_pct }}">
+    <label for="target_pct">Cel Habit Score (%)</label><input id="target_pct" name="target_pct" type="number" min="50" max="100" value="{{ defaults.target_pct }}">
+    <p class="hint">Przykład: przy 50% trzy minimum z trzech treningów to 1,5 z 3 punktów, czyli 50% Habit Score i 100% Consistency Score. Wyższa wartość mniej „karze” za wersję minimalną. Zmiana działa od teraz; wcześniejsze dni zachowują dawne zasady.</p></details>
+  <div class="actions"><button class="btn primary" type="submit">Rozpocznij sezon</button></div>
+</form>
+{% endif %}
+{% endblock %}

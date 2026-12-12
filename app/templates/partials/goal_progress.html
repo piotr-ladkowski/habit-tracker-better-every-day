@@ -1,0 +1,36 @@
+{% from "_macros.html" import icon with context %}
+<section id="goal-progress">
+  {% if prog.percent is not none %}
+  <progress class="meter" max="100" value="{{ prog.percent|round|int }}" aria-label="Postęp celu">{{ prog.percent|round|int }}%</progress>
+  <p><strong>{{ prog.percent|pct(1) }}</strong>
+    {% if prog.raw is not none and prog.raw > 1 %}<span class="muted"> · wartość rzeczywista {{ (prog.raw*100)|pct }} (nadwyżka zachowana)</span>{% endif %}
+    {% if g.kind == NUMERIC %}<span class="muted"> · {{ g.initial_value|num }} → <strong>{{ g.current_value|num }}</strong> → {{ g.target_value|num }} {{ g.unit }} ({{ 'rośnie' if g.direction == 'increase' else 'maleje' }})</span>{% endif %}
+    {% if prog.complete %}<span class="state ok">{{ icon('check') }} Kryteria spełnione</span>{% endif %}</p>
+  {% else %}<p class="muted">Brak danych do obliczenia postępu.</p>{% endif %}
+  {% if g.next_action %}<p>Następny krok: {{ g.next_action }}</p>{% endif %}
+  {% if g.deadline %}<p class="muted">Termin: {{ g.deadline|date }}. Postęp w projektach nie jest liniowy, więc nie oceniamy go względem harmonogramu.</p>{% endif %}
+  {% if g.criteria %}<p class="muted">Kryteria: {{ g.criteria }}</p>{% endif %}
+  {% if message %}<p class="notice ok" role="status">{{ message }}</p>{% endif %}
+
+  {% if g.kind in ('project', 'milestone') or g.milestones %}
+  <h2>Kamienie milowe</h2>
+  <ul class="list">
+    {% for ms in g.milestones %}<li>
+      {% if owner %}<button class="btn small" type="button" aria-pressed="{{ 'true' if ms.done_on else 'false' }}" hx-post="/goals/{{ g.id }}/milestones/{{ ms.id }}/toggle" hx-target="#goal-progress" hx-swap="outerHTML">{{ icon('check') }}</button>{% else %}{{ icon('check') if ms.done_on else icon('circle') }}{% endif %}
+      {{ ms.title }} <span class="muted">(waga {{ ms.weight|num }}){% if ms.done_on %} · {{ ms.done_on|short }}{% endif %}</span></li>{% endfor %}
+  </ul>
+  {% if owner %}<form hx-post="/goals/{{ g.id }}/milestones" hx-target="#goal-progress" hx-swap="outerHTML">
+    <div class="field-row"><div><label for="ms-title">Nowy kamień milowy</label><input id="ms-title" name="title" type="text" maxlength="120" required></div>
+    <div><label for="ms-weight">Waga</label><input id="ms-weight" name="weight" type="text" inputmode="decimal" value="1"></div></div>
+    <div class="actions"><button class="btn small" type="submit">Dodaj</button></div></form>{% endif %}
+  {% endif %}
+
+  {% if owner and g.kind in ('numeric', 'qualitative', 'binary') %}
+  <h2>Zapisz postęp</h2>
+  <form hx-post="/goals/{{ g.id }}/progress" hx-target="#goal-progress" hx-swap="outerHTML">
+    <label for="pv">{% if g.kind == 'binary' %}Zrobione? (1 = tak, 0 = nie){% elif g.kind == 'qualitative' %}Ocena wg kryteriów (0–100%){% else %}Wartość bieżąca{{ ' (' ~ g.unit ~ ')' if g.unit }}{% endif %}</label>
+    <input id="pv" name="value" type="text" inputmode="decimal" required value="{{ g.current_value|num(2) if g.current_value is not none else '' }}" class="narrow">
+    <label for="pn">Notatka</label><input id="pn" name="note" type="text" maxlength="1000">
+    <div class="actions"><button class="btn primary small" type="submit">Zapisz</button></div>
+  </form>{% endif %}
+</section>

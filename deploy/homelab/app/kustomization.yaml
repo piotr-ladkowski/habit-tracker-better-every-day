@@ -1,0 +1,40 @@
+# Standalone workload. Copy this directory to homelab-gitops/apps/shared-apps/better-every-day/
+# and replace every REPLACE_* value (see README.md). It renders without the app repository.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: better-every-day
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml
+  - httproute.yaml # Gateway path. Delete this line (and httproute.yaml) for the Cloudflare Tunnel path.
+  # secrets.example.yaml is deliberately NOT listed: Secrets are created by hand, never by GitOps.
+
+# Pin an exact build. Use the full 40-character commit SHA published by the image workflow.
+images:
+  - name: ghcr.io/REPLACE_OWNER/better-every-day
+    newTag: REPLACE_WITH_FULL_COMMIT_SHA
+
+# Hashed ConfigMap: changing any value renames it and rolls the Deployment automatically.
+configMapGenerator:
+  - name: better-every-day-config
+    literals:
+      # Application (non-secret)
+      - APP_ENV=production
+      - APP_BASE_URL=https://habits.example.com
+      - APP_TIMEZONE=Europe/Warsaw
+      - DATABASE_PATH=/data/better-every-day.sqlite3
+      - LOG_LEVEL=INFO
+      # OpenTelemetry (existing homelab collector; OTLP/HTTP, timeout in seconds)
+      - OTEL_SERVICE_NAME=better-every-day
+      - OTEL_TRACES_EXPORTER=otlp
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-gateway-opentelemetry-collector.observability.svc.cluster.local:4318
+      - OTEL_TRACES_SAMPLER=parentbased_traceidratio
+      - OTEL_TRACES_SAMPLER_ARG=1.0
+      - OTEL_EXPORTER_OTLP_TIMEOUT=5
+      - OTEL_PYTHON_FASTAPI_EXCLUDED_URLS=healthz,readyz,metrics
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_METRICS_EXPORTER=none

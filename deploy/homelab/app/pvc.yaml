@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: better-every-day-data
+  labels:
+    app.kubernetes.io/name: better-every-day
+    app.kubernetes.io/part-of: better-every-day
+  annotations:
+    # Never let Argo CD delete or prune the volume that holds the only copy of the data.
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce # RWO still lets two pods share a node: the operator keeps exactly one writer
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

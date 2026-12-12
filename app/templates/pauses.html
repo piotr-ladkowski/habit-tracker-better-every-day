@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Pauzy{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Pauzy</h1><a href="/habits">← Nawyki</a></div>
+<p>Pauza (choroba, podróż, regeneracja) usuwa dni z harmonogramu i zmniejsza cele okresowe. Nie zamienia po cichu wcześniejszych pominięć w pauzę. Przed zapisem zobaczysz skutki.</p>
+<form method="post" action="/pauses" id="pause-form">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <div hx-post="/pauses/preview" hx-trigger="change" hx-include="#pause-form" hx-target="#preview" hx-swap="innerHTML">
+  <div class="field-row">
+    <div><label for="start">Od</label><input id="start" name="start" type="date" required value="{{ today.isoformat() }}"></div>
+    <div><label for="end">Do (włącznie)</label><input id="end" name="end" type="date" required value="{{ today.isoformat() }}"></div>
+  </div>
+  <label for="habit_id">Czego dotyczy</label>
+  <select id="habit_id" name="habit_id"><option value="">Wszystkie moje nawyki</option>{% for h in habits %}<option value="{{ h.id }}">{{ h.latest().name }}</option>{% endfor %}</select>
+  <label for="reason">Powód (opcjonalnie)</label><input id="reason" name="reason" type="text" maxlength="120">
+  </div>
+  <div id="preview" aria-live="polite"><p class="hint">Zmień daty, aby zobaczyć skutki przed zapisem.</p></div>
+  <div class="actions"><button class="btn" type="button" hx-post="/pauses/preview" hx-include="#pause-form" hx-target="#preview" hx-swap="innerHTML">Pokaż skutki</button>
+    <button class="btn primary" type="submit">Zapisz pauzę</button></div>
+</form>
+<h2>Zaplanowane i minione</h2>
+{% if not pauses %}<p class="muted">Brak pauz.</p>{% else %}
+<ul class="list">{% for p in pauses %}<li>{{ p.start_date|short }} – {{ p.end_date|short }} · {{ names.get(p.habit_id, 'wszystkie nawyki') if p.habit_id else 'wszystkie nawyki' }}{% if p.reason %} · {{ p.reason }}{% endif %}{% if p.retroactive %} <span class="tag">wsteczna</span>{% endif %}
+  <form method="post" action="/pauses/{{ p.id }}/delete" class="inline-form"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><button class="btn small quiet danger" type="submit">Usuń</button></form></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

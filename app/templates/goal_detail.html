@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ g.title }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ g.title }}</h1><a href="/goals">← Cele</a></div>
+{% if not owner %}<p class="muted">Cel udostępniony przez {{ ctx.friend.display_name if ctx.friend else 'drugą osobę' }} (tylko do odczytu).</p>{% endif %}
+{% include "partials/goal_progress.html" %}
+{% if owner %}
+<h2>Status</h2>
+<form method="post" action="/goals/{{ g.id }}/status" class="actions"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  {% for k, v in statuses.items() %}<button class="btn small" type="submit" name="status" value="{{ k }}" aria-pressed="{{ 'true' if g.status == k else 'false' }}">{{ v }}</button>{% endfor %}</form>
+{% if linked %}<p>Wspierające nawyki: {{ linked|join(', ') }}</p>{% endif %}
+<h2>Edytuj</h2>
+<form method="post" action="/goals/{{ g.id }}"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  {% include "_goal_fields.html" %}
+  <div class="actions"><button class="btn primary" type="submit">Zapisz zmiany</button></div>
+</form>
+{% endif %}
+<h2>Historia postępu</h2>
+{% if not updates %}<p class="muted">Brak wpisów.</p>{% else %}
+<ul class="list">{% for u in updates %}<li>{{ u.local_date|short }} · {{ {'created':'utworzono','progress':'postęp','milestone_done':'kamień milowy ukończony','milestone_reopened':'kamień milowy otwarty'}.get(u.event, u.event) }}{% if u.value is not none %} · {{ u.value|num(2) }}{{ ' ' ~ g.unit if g.unit }}{% endif %}{% if owner and u.note %} · {{ u.note }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

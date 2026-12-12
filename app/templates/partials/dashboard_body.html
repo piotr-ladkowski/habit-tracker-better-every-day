@@ -1,0 +1,75 @@
+{% from "_macros.html" import icon with context %}
+{% macro state_text(sc) -%}
+  {%- if sc.state == 'final' %}wynik końcowy{% elif sc.state == 'open' %}okres trwa, wynik wstępny{% elif sc.state == 'incomplete' %}niepełne dane, wynik wstępny{% else %}brak danych{% endif -%}
+{%- endmacro %}
+{% set me = d.me.score %}{% set fr = d.friend.score if d.friend else None %}
+<p class="muted">{{ d.window.label }}: {{ fmt_range(d.window.start, d.window.end) }}{% if d.window.key != 'season' and d.me.prev %} · porównanie z równoważnym okresem {{ fmt_range(d.me.prev.start, d.me.prev.end) }}{% endif %}</p>
+{% if d.season %}<p class="muted">Sezon „{{ d.season.name }}”: tydzień {{ d.season_week }} z {{ d.season.settings.get('weeks', 12) }} · {{ d.season_phase[0] }}. {{ d.season_phase[1] }}</p>{% endif %}
+
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col"></th><th scope="col" class="num">{{ ctx.user.display_name }}</th>
+    {% if ctx.friend %}<th scope="col" class="num">{{ ctx.friend.display_name }}</th><th scope="col" class="num">Team Score</th>{% endif %}</tr></thead>
+  <tbody>
+    <tr><th scope="row"><abbr title="{{ SCORE_GLOSS.habit[1] }}">Habit Score</abbr></th>
+      <td class="num">{{ me.habit_score|pct(1) }} <small class="muted">{{ d.me.habit_change|trend }} {{ d.me.habit_change|pp }}</small></td>
+      {% if ctx.friend %}<td class="num">{% if fr %}{{ fr.habit_score|pct(1) }} <small class="muted">{{ d.friend.habit_change|trend }} {{ d.friend.habit_change|pp }}</small>{% else %}<span class="muted">nie udostępnia</span>{% endif %}</td>
+      <td class="num">{{ d.team|pct(1) }} <small class="muted">{{ d.team_change|trend }} {{ d.team_change|pp }}</small></td>{% endif %}</tr>
+    <tr><th scope="row"><abbr title="{{ SCORE_GLOSS.consistency[1] }}">Consistency Score</abbr></th>
+      <td class="num">{{ me.consistency_score|pct(1) }} <small class="muted">{{ d.me.consistency_change|trend }} {{ d.me.consistency_change|pp }}</small></td>
+      {% if ctx.friend %}<td class="num">{% if fr %}{{ fr.consistency_score|pct(1) }}{% else %}—{% endif %}</td><td></td>{% endif %}</tr>
+    <tr><th scope="row">Kompletność danych</th>
+      <td class="num">{{ me.completeness|pct }}<br><small class="muted">{{ state_text(me) }}</small></td>
+      {% if ctx.friend %}<td class="num">{% if fr %}{{ fr.completeness|pct }}<br><small class="muted">{{ state_text(fr) }}</small>{% else %}—{% endif %}</td>
+      <td class="num"><small class="muted">{{ 'wynik końcowy' if d.team_final else ('wstępny' if d.team is not none else '') }}</small></td>{% endif %}</tr>
+  </tbody>
+</table></div>
+<p class="hint">Habit Score zlicza minimum jako część zaliczenia, Consistency Score liczy je w całości. Niezapisane dni nigdy nie poprawiają wyniku. Zmiana to różnica w punktach procentowych (pp) względem równoważnego okresu. Wyniki nie mówią nic o trudności czy wysiłku: łatwiejszy plan może dać wyższy wynik.</p>
+{% if d.friend_hidden %}<p class="muted">{{ ctx.friend.display_name }} nie udostępnia teraz łącznych wyników, więc Team Score jest niedostępny.</p>{% endif %}
+
+{% if d.focus %}<p class="sticky-hint"><strong>Co dalej:</strong> {{ d.focus.text }} {% if d.focus.link %}<a href="{{ d.focus.link }}">{{ d.focus.link_label }}</a>{% endif %}</p>{% endif %}
+
+{% if me.open_quota_list %}
+<h2>Trwające cele okresowe</h2>
+<ul class="list">{% for q in me.open_quota_list %}<li>{{ q.counted }} z {{ q.target }} · okres do {{ q.period.end|short }}{% if q.remaining %} · brakuje {{ q.remaining }}{% else %} · cel osiągnięty{% endif %}</li>{% endfor %}</ul>
+<p class="hint">Trwające okresy nie liczą się do wyniku, dopóki się nie zakończą.</p>
+{% endif %}
+
+<h2>Trend tygodniowy</h2>
+<div class="chart"><canvas data-chart data-config="{{ chart }}" role="img" aria-label="Wykres Habit Score w ostatnich 12 tygodniach"></canvas></div>
+<details class="more"><summary>Dane wykresu w tabeli</summary>
+  <div class="table-wrap"><table><thead><tr><th>Tydzień od</th><th class="num">{{ ctx.user.display_name }}</th>{% if ctx.friend %}<th class="num">{{ ctx.friend.display_name }}</th><th class="num">Team Score</th>{% endif %}</tr></thead>
+  <tbody>{% for r in d.series %}<tr><td>{{ r[0] }}</td><td class="num">{{ r[1]|pct(1) }}</td>{% if ctx.friend %}<td class="num">{{ r[2]|pct(1) }}</td><td class="num">{{ r[3]|pct(1) }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+</details>
+
+<div class="two-col">
+<section>
+  <h2>Wyzwania</h2>
+  {% if not d.challenges %}<p class="muted">Brak aktywnych. <a href="/challenges">Wyzwania</a></p>{% else %}
+  <ul class="list">{% for ch, res in d.challenges %}<li><a href="/challenges#c{{ ch.id }}">{{ ch.title }}</a><br><span class="muted">{{ {'won':'wygrane','not_won':'niewygrane','awaiting_data':'czeka na komplet danych','in_progress':'w toku'}[res.outcome] if res else '' }} · do {{ ch.end_date|short }}</span></li>{% endfor %}</ul>{% endif %}
+  <h2>Cele</h2>
+  {% if not d.goals and not d.friend_goals %}<p class="muted">Brak aktywnych celów. <a href="/goals/new">Dodaj cel</a></p>{% endif %}
+  <ul class="list">{% for g, p in d.goals %}<li><a href="/goals/{{ g.id }}">{{ g.title }}</a> · {{ p.percent|pct }}</li>{% endfor %}
+  {% for g, p in d.friend_goals %}<li><a href="/goals/{{ g.id }}">{{ g.title }}</a> · {{ p.percent|pct }} <span class="muted">({{ ctx.friend.display_name }})</span></li>{% endfor %}</ul>
+  {% if d.goal_score is not none %}<p class="muted">Goal Score (osobny od Habit Score): {{ d.goal_score|pct }}</p>{% endif %}
+</section>
+<section>
+  <h2>Rekordy i osiągnięcia</h2>
+  <ul class="list">
+    {% if d.records.best_week %}<li>Najlepszy sfinalizowany tydzień: {{ d.records.best_week.score.habit_score|pct(1) }} ({{ d.records.best_week.period.start|short }})</li>{% endif %}
+    {% if d.records.longest_streak %}<li>Najdłuższa seria: {{ d.records.longest_streak[1] }} · {{ d.records.longest_streak[0] }}</li>{% endif %}
+    <li>Powroty po pominięciu: {{ d.comebacks[0] }} z {{ d.comebacks[1] }} <span class="muted">(<abbr title="{{ SCORE_GLOSS.comeback[1] }}">Comeback Rate</abbr> {{ (100 * d.comebacks[0] / d.comebacks[1])|pct if d.comebacks[1] else 'N/A' }})</span></li>
+    {% for a in d.awards %}<li>{{ icon('award') }} <strong>{{ ACH_NAMES[a.achievement_id] }}</strong> <span class="muted">· {{ a.unlocked_on|short }} · {{ ACH_TEXT[a.achievement_id] }}</span></li>{% endfor %}
+  </ul>
+</section>
+</div>
+
+{% if d.common %}
+<h2>Wspólne nawyki</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Nawyk</th><th class="num">{{ ctx.user.display_name }}: Habit / Consistency</th><th class="num">{{ ctx.friend.display_name }}: Habit / Consistency</th></tr></thead>
+  <tbody>{% for r in d.common %}<tr><td>{{ r.name }}</td>
+    <td class="num">{{ (r.mine[0]*100 if r.mine[0] is not none else none)|pct }} / {{ (r.mine[1]*100 if r.mine[1] is not none else none)|pct }}</td>
+    <td class="num">{% if r.theirs %}{{ (r.theirs[0]*100 if r.theirs[0] is not none else none)|pct }} / {{ (r.theirs[1]*100 if r.theirs[1] is not none else none)|pct }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="hint">To porównanie znormalizowanej realizacji własnych planów, nie wysiłku. Łatwiejsza wersja nawyku może dać wyższy wynik.</p>
+{% endif %}

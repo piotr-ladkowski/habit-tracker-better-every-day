@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}{{ 'Dziś' if view.is_today else (day|date) }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Dziś' if view.is_today else 'Wpisy z dnia' }}</h1>
+    <p class="muted">{{ day|date }}</p>
+  </div>
+  <nav class="datenav" aria-label="Zmiana dnia">
+    <a class="btn small" href="/?d={{ prev_day.isoformat() }}" aria-label="Poprzedni dzień">{{ icon('chevron-left') }}</a>
+    {% if next_day %}<a class="btn small" href="/?d={{ next_day.isoformat() }}" aria-label="Następny dzień">{{ icon('chevron-right') }}</a>{% endif %}
+    {% if not view.is_today %}<a class="btn small" href="/">Dziś</a>{% endif %}
+  </nav>
+</div>
+
+{% if not view.is_today %}
+<p class="notice">Poprawiasz wpisy z przeszłości. Zmiany zostaną uwzględnione w wynikach, a ich historia zostaje zapisana.</p>
+{% endif %}
+
+{% if not has_habits %}
+  <p>Nie masz jeszcze żadnych nawyków. Zacznij od jednego, bardzo małego.</p>
+  <p><a class="btn primary" href="/habits/new">{{ icon('plus') }} Dodaj pierwszy nawyk</a></p>
+{% else %}
+  {% include "partials/today_summary.html" %}
+  {% if view.fixed_rows %}
+  <ul class="list" id="habit-list">
+    {% for r in view.fixed_rows %}{% include "partials/habit_row.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if view.quota_rows %}
+  <h2>Cele okresowe</h2>
+  <ul class="list" id="quota-list">
+    {% for r in view.quota_rows %}{% include "partials/habit_row.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if view.paused %}<p class="muted">Wstrzymane w tym dniu: {{ view.paused|join(', ') }}.</p>{% endif %}
+  {% if not view.rows %}<p class="muted">Na ten dzień nic nie jest zaplanowane.</p>{% endif %}
+{% endif %}
+
+{% if friend and friend.due %}
+<p class="muted">{{ friend.name }}: {{ friend.done }} z {{ friend.due }} {{ friend.due|plural('zaplanowanego nawyku', 'zaplanowanych nawyków', 'zaplanowanych nawyków') }} dzisiaj.</p>
+{% endif %}
+
+{% if has_habits %}{% include "partials/checkin.html" %}{% endif %}
+{% endblock %}

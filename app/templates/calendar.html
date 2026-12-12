@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Kalendarz{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Kalendarz</h1>
+  <form method="get" action="/calendar" class="filters">
+    <label class="sr-only" for="habit">Nawyk</label>
+    <select id="habit" name="habit" class="auto"><option value="">Wszystkie nawyki</option>{% for h in habits %}<option value="{{ h.id }}" {{ 'selected' if habit_id == h.id }}>{{ h.latest().name }}</option>{% endfor %}</select>
+    <label class="sr-only" for="common">Porównanie</label>
+    <select id="common" name="common" class="auto"><option value="">Bez porównania</option>{% for cid, cname in commons %}<option value="{{ cid }}" {{ 'selected' if common_id == cid }}>Wspólny: {{ cname }}</option>{% endfor %}</select>
+    <input type="hidden" name="month" value="{{ first.strftime('%Y-%m') }}">
+    <button class="btn small" type="submit">Pokaż</button>
+  </form>
+</div>
+<nav class="filters" aria-label="Widok">
+  <a href="/calendar?month={{ first.strftime('%Y-%m') }}" {% if mode == 'month' %}aria-current="true"{% endif %}>Miesiąc</a>
+  <a href="/calendar?view=week" {% if mode == 'week' %}aria-current="true"{% endif %}>Tydzień</a>
+</nav>
+<p class="hint">Legenda: ✓ wykonane · ◐ minimum · ✕ pominięte · ○ niezapisane · ‖ pauza · · nie dotyczy. Kliknij dzień, aby poprawić wpisy.</p>
+
+{% if mode != 'week' %}
+<div class="datenav spaced">
+  <a class="btn small" href="/calendar?month={{ prev_month.strftime('%Y-%m') }}{{ '&habit=' ~ habit_id if habit_id }}{{ '&common=' ~ common_id if common_id }}" aria-label="Poprzedni miesiąc">{{ icon('chevron-left') }}</a>
+  <strong>{{ month_name }}</strong>
+  {% if next_month %}<a class="btn small" href="/calendar?month={{ next_month.strftime('%Y-%m') }}{{ '&habit=' ~ habit_id if habit_id }}{{ '&common=' ~ common_id if common_id }}" aria-label="Następny miesiąc">{{ icon('chevron-right') }}</a>{% endif %}
+</div>
+{% endif %}
+
+{% if mode == 'month' %}
+<div class="cal" role="grid" aria-label="{{ month_name }}">
+  {% for i in dow %}<div class="dow" role="columnheader">{{ WEEKDAYS_SHORT[i] }}</div>{% endfor %}
+  {% for t in totals %}
+  <a class="day {{ '' if t.in_month else 'out' }} {{ 'today' if t.day == ctx.today }}" href="/?d={{ t.day.isoformat() }}" role="gridcell" {% if t.day > ctx.today %}aria-disabled="true" tabindex="-1"{% endif %}>
+    {{ t.day.day }}
+    {% if t.day <= ctx.today %}
+      {% if t.due %}<br><span class="sym">{{ '✓' if t.status == 'full' else ('◐' if t.status == 'minimum' else ('○' if t.status == 'unlogged' else '◔')) }}</span> {{ t.done }}/{{ t.due }}{% if t.missed %} <span class="state bad">✕{{ t.missed }}</span>{% endif %}
+      {% elif t.extra %}<br><span class="sym">✓</span> +{{ t.extra }}{% endif %}
+    {% endif %}
+    <span class="sr-only">{{ t.day|date }}: {{ t.done }} z {{ t.due }}</span>
+  </a>{% endfor %}
+</div>
+{% elif mode == 'habit' %}
+<h2>{{ info.latest().name }}</h2>
+<div class="cal">
+  {% for i in dow %}<div class="dow">{{ WEEKDAYS_SHORT[i] }}</div>{% endfor %}
+  {% for c in cells %}<a class="day {{ '' if c.in_month else 'out' }} {{ 'today' if c.day == ctx.today }}" href="/?d={{ c.day.isoformat() }}">{{ c.day.day }}<br><span class="sym" title="{{ c.label }}" aria-hidden="true">{{ c.symbol }}</span><span class="sr-only">{{ c.label }}</span></a>{% endfor %}
+</div>
+{% elif mode == 'week' %}
+<div class="datenav spaced"><a class="btn small" href="/calendar?view=week&week={{ prev_week.isoformat() }}" aria-label="Poprzedni tydzień">{{ icon('chevron-left') }}</a>
+  <strong>{{ fmt_range(days[0], days[-1]) }}</strong>
+  {% if next_week %}<a class="btn small" href="/calendar?view=week&week={{ next_week.isoformat() }}" aria-label="Następny tydzień">{{ icon('chevron-right') }}</a>{% endif %}</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Nawyk</th>{% for d in days %}<th class="num"><a href="/?d={{ d.isoformat() }}">{{ WEEKDAYS_SHORT[d.weekday()] }} {{ d.day }}</a></th>{% endfor %}</tr></thead>
+  <tbody>{% for info, cells in table %}<tr><th scope="row">{{ info.latest().name }}</th>{% for c in cells %}<td class="num" title="{{ SYMBOL[c][1] }}"><span aria-hidden="true">{{ SYMBOL[c][0] }}</span><span class="sr-only">{{ SYMBOL[c][1] }}</span></td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% elif mode == 'common' %}
+<h2>Wspólny nawyk: {{ mine.latest().name }}</h2>
+{% if not theirs_present %}<p class="muted">Druga osoba nie ma jeszcze powiązanego, udostępnionego nawyku, więc pokazuję tylko Twoją historię.</p>{% endif %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Dzień</th><th>{{ ctx.user.display_name }}</th>{% if theirs_present %}<th>{{ ctx.friend.display_name }}</th>{% endif %}</tr></thead>
+  <tbody>{% for d, a, b in rows|reverse %}<tr><td><a href="/?d={{ d.isoformat() }}">{{ d|short }}</a></td><td><span aria-hidden="true">{{ SYMBOL[a][0] }}</span><span class="sr-only">{{ SYMBOL[a][1] }}</span></td>{% if theirs_present %}<td><span aria-hidden="true">{{ SYMBOL[b][0] }}</span><span class="sr-only">{{ SYMBOL[b][1] }}</span></td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

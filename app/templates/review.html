@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Przegląd tygodnia{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Przegląd tygodnia</h1>
+  <div class="datenav"><a class="btn small" href="/review?week={{ prev_week.isoformat() }}" aria-label="Poprzedni tydzień">{{ icon('chevron-left') }}</a>
+  <strong>{{ fmt_range(ws, we) }}</strong>
+  {% if next_week %}<a class="btn small" href="/review?week={{ next_week.isoformat() }}" aria-label="Następny tydzień">{{ icon('chevron-right') }}</a>{% endif %}</div></div>
+{% if request.query_params.get('saved') == 'done' %}<p class="notice ok" role="status">Przegląd zakończony. Dobra robota, że się zatrzymałeś(-aś).</p>
+{% elif request.query_params.get('saved') == 'draft' %}<p class="notice ok" role="status">Zapisano szkic.</p>{% endif %}
+<p class="muted">Pięć do piętnastu minut: spójrz na tydzień, domknij niezapisane dni i zdecyduj, co zmienisz. Bez poczucia winy i bez nadrabiania.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th class="num">{{ ctx.user.display_name }}</th>{% if friend %}<th class="num">{{ ctx.friend.display_name }}</th>{% endif %}</tr></thead>
+  <tbody>
+    <tr><th scope="row"><abbr title="{{ SCORE_GLOSS.habit[1] }}">Habit Score</abbr></th><td class="num">{{ me.score.habit_score|pct(1) }} <small class="muted">{{ me.habit_change|trend }} {{ me.habit_change|pp }}</small></td>{% if friend %}<td class="num">{{ friend.score.habit_score|pct(1) }} <small class="muted">{{ friend.habit_change|trend }} {{ friend.habit_change|pp }}</small></td>{% endif %}</tr>
+    <tr><th scope="row"><abbr title="{{ SCORE_GLOSS.consistency[1] }}">Consistency Score</abbr></th><td class="num">{{ me.score.consistency_score|pct(1) }}</td>{% if friend %}<td class="num">{{ friend.score.consistency_score|pct(1) }}</td>{% endif %}</tr>
+    <tr><th scope="row">Kompletność</th><td class="num">{{ me.score.completeness|pct }} <small class="muted">{{ {'final':'końcowy','open':'trwa','incomplete':'niepełne dane','no_data':'brak danych'}[me.score.state] }}</small></td>{% if friend %}<td class="num">{{ friend.score.completeness|pct }}</td>{% endif %}</tr>
+  </tbody></table></div>
+<p class="hint">Zmiana dotyczy równoważnego okresu poprzedniego tygodnia.</p>
+
+<h2>Do domknięcia</h2>
+<div id="unresolved">{% include "partials/review_unresolved.html" %}</div>
+
+<div class="two-col">
+<section>
+  <h2>Mocne strony</h2>
+  {% if strongest %}<ul>{% for n, r in strongest %}<li>{{ n }}: {{ (r*100)|pct }}</li>{% endfor %}</ul>{% else %}<p class="muted">Za mało danych.</p>{% endif %}
+  <h2>Do ułatwienia</h2>
+  {% if struggling %}<ul>{% for n, r in struggling %}<li>{{ n }}: {{ (r*100)|pct }}. Jak zrobić to łatwiejszym?</li>{% endfor %}</ul>{% else %}<p class="muted">Nic nie wymaga uwagi.</p>{% endif %}
+</section>
+<section>
+  <h2>Osiągnięcia i cele</h2>
+  <ul>{% for a in awards %}<li>{{ icon('award') }} {{ ACH_NAMES[a.achievement_id] }} · {{ a.unlocked_on|short }}</li>{% endfor %}
+  {% for t, d, v, ev in goal_updates %}<li>{{ t }}: {{ {'progress':'postęp','milestone_done':'kamień milowy ukończony','milestone_reopened':'kamień milowy otwarty'}.get(ev, ev) }}{% if v is not none %} ({{ v|num(2) }}){% endif %} · {{ d|short }}</li>{% endfor %}
+  {% if not awards and not goal_updates %}<li class="muted">Brak nowych osiągnięć ani zmian w celach.</li>{% endif %}</ul>
+  {% if challenges %}<h2>Wyzwania</h2><ul>{% for c in challenges %}<li><a href="/challenges#c{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>{% endif %}
+</section>
+</div>
+
+{% if due %}
+<h2>Automatyzm (opcjonalnie, raz na kilka tygodni)</h2>
+<p class="muted">Trzy krótkie pytania, by zobaczyć zmianę w czasie. To nie jest codzienny obowiązek i nie daje punktów.</p>
+{% for hid, name in due %}
+<form method="post" action="/review/assess" class="field-row"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><input type="hidden" name="habit_id" value="{{ hid }}"><input type="hidden" name="week" value="{{ ws.isoformat() }}">
+  <div><strong>{{ name }}</strong></div>
+  <div><label for="r{{ hid }}">Pamiętam bez przypomnień (1–5)</label><select id="r{{ hid }}" name="remembers">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
+  <div><label for="n{{ hid }}">Robię to naturalnie (1–5)</label><select id="n{{ hid }}" name="natural">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
+  <div><label for="e{{ hid }}">Wysiłek psychiczny (1 = mały, 5 = duży)</label><select id="e{{ hid }}" name="effort">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
+  <div class="align-end"><button class="btn small" type="submit">Zapisz</button></div></form>
+{% endfor %}{% endif %}
+
+<h2>Refleksja</h2>
+<form method="post" action="/review/save">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><input type="hidden" name="week" value="{{ ws.isoformat() }}">
+  {% for key, q in prompts %}<label for="p-{{ key }}">{{ q }}</label><textarea id="p-{{ key }}" name="{{ key }}" maxlength="2000">{{ review.answers.get(key, '') if review else '' }}</textarea>{% endfor %}
+  <p><label class="inline"><input type="checkbox" name="shared" value="1" {{ 'checked' if review and review.shared }}> Udostępnij ten przegląd drugiej osobie po zakończeniu</label></p>
+  <div class="actions"><button class="btn" type="submit" name="action" value="draft">Zapisz szkic</button>
+    <button class="btn primary" type="submit" name="action" value="complete">Zakończ przegląd</button></div>
+  {% if review %}<p class="muted">Status: {{ 'zakończony' if review.status == 'done' else 'szkic' }}.</p>{% endif %}
+</form>
+
+{% if shared_review %}
+<h2>Przegląd udostępniony przez {{ ctx.friend.display_name }}</h2>
+{% for key, q in prompts %}{% if shared_review.answers.get(key) %}<p><strong>{{ q }}</strong><br>{{ shared_review.answers[key]|nl2br }}</p>{% endif %}{% endfor %}
+{% endif %}
+
+{% if history %}<h2>Historia</h2><ul class="list">{% for r in history %}<li><a href="/review?week={{ r.week_start.isoformat() }}">{{ r.week_start|short }}</a> {{ '· udostępniony' if r.shared }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

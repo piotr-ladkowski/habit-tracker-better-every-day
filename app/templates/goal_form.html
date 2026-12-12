@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Nowy cel{% endblock %}
+{% block content %}
+<h1>Nowy cel</h1>
+<form method="post" action="/goals"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  {% include "_goal_fields.html" %}
+  <div class="actions"><button class="btn primary" type="submit">Zapisz cel</button><a class="btn" href="/goals">Anuluj</a></div>
+</form>
+{% endblock %}

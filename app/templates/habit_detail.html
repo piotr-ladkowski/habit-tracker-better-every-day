@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, state_label with context %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block content %}
+{% set cur = info.current(ctx.today) %}
+<div class="page-head"><h1>{{ cur.name }}</h1><a href="/habits">← Nawyki</a></div>
+{% if request.query_params.get('saved') %}
+<p class="notice ok" role="status">Zapisano jako nowa wersja.
+  {% if request.query_params.get('eff') %}Zmiany harmonogramu i punktacji obowiązują od {{ request.query_params.get('eff') }}, żeby nie oceniać trwającego okresu według dwóch różnych reguł.{% else %}Obowiązuje od dziś; wcześniejsze dni zachowują dawne zasady.{% endif %}</p>
+{% endif %}
+{% if habit.archived_at %}<p class="notice warn">Ten nawyk jest zarchiwizowany. Historia zostaje. <form method="post" action="/habits/{{ habit.id }}/restore" class="inline-form"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><button class="btn small" type="submit">Przywróć</button></form></p>{% endif %}
+
+<dl class="metrics">
+  <div class="metric"><dt>Obecna seria</dt><dd>{{ stats.current }} <small>{{ stats.unit|replace('day','dni')|replace('week','tyg.')|replace('month','mies.') if stats.unit else '' }}</small></dd></div>
+  <div class="metric"><dt>Najdłuższa seria</dt><dd>{{ stats.longest }}</dd></div>
+  <div class="metric"><dt>Udane powtórzenia</dt><dd>{{ stats.successes }}</dd></div>
+  <div class="metric"><dt>Powroty po pominięciu</dt><dd>{{ stats.comebacks }}</dd></div>
+  <div class="metric"><dt><abbr title="{{ SCORE_GLOSS.comeback[1] }}">Comeback Rate</abbr></dt><dd>{{ stats.comeback_rate|pct }}</dd></div>
+  {% if cons7 is not none %}<div class="metric"><dt>Regularność 7 dni</dt><dd>{{ cons7|pct }}</dd></div>
+  <div class="metric"><dt>Regularność 30 dni</dt><dd>{{ cons30|pct }}</dd></div>{% endif %}
+</dl>
+{% for q in quotas %}<p>Bieżący okres: {{ q.counted }} z {{ q.target }} ({{ q.period.start|short }}–{{ q.period.end|short }})</p>{% endfor %}
+
+<h2>Edytuj</h2>
+<p class="hint">Zmiana tworzy nową wersję nawyku. Dotychczasowe wpisy są oceniane według zasad z dnia, którego dotyczą.</p>
+<form method="post" action="/habits/{{ habit.id }}">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  {% include "_habit_fields.html" %}
+  <div class="actions"><button class="btn primary" type="submit">Zapisz zmiany</button></div>
+</form>
+
+{% if not habit.archived_at %}
+<form method="post" action="/habits/{{ habit.id }}/archive" class="actions">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <button class="btn danger" type="submit">{{ icon('archive') }} Archiwizuj (historia zostaje)</button>
+</form>
+{% endif %}
+
+{% if pauses %}<h2>Pauzy</h2><ul>{% for p in pauses %}<li>{{ p.start_date|short }} – {{ p.end_date|short }} {% if not p.habit_id %}(wszystkie nawyki){% endif %}</li>{% endfor %}</ul>{% endif %}
+
+<h2>Historia wersji</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Od</th><th>Nazwa</th><th>Harmonogram</th><th class="num">Waga</th><th class="num">Minimum</th><th>Aktywny</th></tr></thead>
+  <tbody>{% for v in info.versions|reverse %}<tr><td>{{ v.effective_from|isodate }}</td><td>{{ v.name }}</td><td>{{ describe(v) }}</td><td class="num">{{ v.weight }}</td><td class="num">{{ (v.min_credit*100)|round|int }}%</td><td>{{ 'tak' if v.active else 'nie' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+
+{% if events %}
+<h2>Ostatnie zmiany wpisów</h2>
+<ul class="list">{% for e in events %}<li>{{ e.local_date|short }} · {{ e.old_state or '—' }} → {{ e.new_state or 'cofnięto' }} <span class="muted">({{ e.at.strftime('%Y-%m-%d %H:%M') }} UTC)</span></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

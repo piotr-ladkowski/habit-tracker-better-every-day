@@ -1,0 +1,56 @@
+[project]
+name = "better-every-day"
+version = "1.0.0"
+description = "Private two-person habit, goal and recovery tracker"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.34",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.20",
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14",
+  "pyjwt[crypto]>=2.10",
+  "cryptography>=44",
+  "itsdangerous>=2.2",
+  "httpx>=0.28",
+  "prometheus-client>=0.21",
+  "opentelemetry-sdk>=1.30",
+  "opentelemetry-exporter-otlp-proto-http>=1.30",
+  "opentelemetry-instrumentation-fastapi>=0.51b0",
+  "tzdata>=2024.2",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-playwright>=0.6",
+  "ruff>=0.8",
+  "opentelemetry-proto>=1.30",
+  "pip-audit>=2.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "C4", "PT"]
+ignore = ["S101", "B008", "E501", "C408", "PT018", "PT011"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311", "S603", "S607", "S608"]
+"app/cli.py" = ["S608"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not e2e'"
+markers = ["e2e: Playwright browser tests (run with -m e2e)"]
+filterwarnings = ["ignore::DeprecationWarning:jwt.*"]

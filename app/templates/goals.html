@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Cele{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Cele</h1><a class="btn primary" href="/goals/new">{{ icon('plus') }} Nowy cel</a></div>
+<p class="muted">Cele to efekty i projekty. Nawyki są powtarzalnymi działaniami, które je wspierają. Wynik celów (Goal Score) jest osobny i nie wchodzi do Habit Score.</p>
+{% if score is not none %}<p><strong>Goal Score:</strong> {{ score|pct }} <span class="muted">(średnia ważona aktywnych celów)</span></p>{% endif %}
+{% if not rows %}<p>Nie masz jeszcze celów.</p>{% else %}
+<ul class="list">
+  {% for g, p in rows %}
+  <li>
+    <h3 class="habit-name"><a href="/goals/{{ g.id }}">{{ g.title }}</a> {% if g.visibility == 'private' %}<span class="tag">{{ icon('lock') }} prywatny</span>{% endif %} <span class="tag">{{ statuses[g.status] }}</span></h3>
+    {% if p.percent is not none %}<progress class="meter" max="100" value="{{ p.percent|round|int }}" aria-label="Postęp celu {{ g.title }}">{{ p.percent|round|int }}%</progress>
+    <p class="habit-req">{{ p.percent|pct }}{% if p.raw and p.raw > 1 %} (rzeczywiście {{ (p.raw*100)|pct }}){% endif %}{% if g.deadline %} · termin {{ g.deadline|short }}{% endif %}</p>{% endif %}
+    {% if g.next_action %}<p class="habit-cue">Następny krok: {{ g.next_action }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>{% endif %}
+{% if their_rows %}
+<h2>Udostępnione przez {{ ctx.friend.display_name }}</h2>
+<ul class="list">{% for g, p in their_rows %}<li><a href="/goals/{{ g.id }}">{{ g.title }}</a> · {{ p.percent|pct }}{% if g.deadline %} · termin {{ g.deadline|short }}{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

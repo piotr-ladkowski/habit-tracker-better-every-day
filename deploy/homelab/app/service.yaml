@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: better-every-day
+  labels:
+    app.kubernetes.io/name: better-every-day
+    app.kubernetes.io/part-of: better-every-day
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8000"
+    prometheus.io/path: /metrics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: better-every-day
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

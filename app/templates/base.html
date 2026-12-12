@@ -1,0 +1,59 @@
+<!doctype html>
+{% set u = ctx.user if ctx else None %}
+<html lang="pl" {% if u %}data-theme="{{ u.theme }}" data-accent="{{ u.accent }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0,"selfRequestsOnly":true,"refreshOnHistoryMiss":true,"timeout":15000,"defaultSwapStyle":"outerHTML"}'>
+  <title>{% block title %}Better Every Day{% endblock %} · Better Every Day</title>
+  <link rel="stylesheet" href="{{ static('app.css') }}">
+  <script src="{{ static('vendor/htmx-2.0.11.min.js') }}" defer></script>
+  {% block head %}{% endblock %}
+  <script src="{{ static('app.js') }}" defer></script>
+</head>
+<body {% if ctx %}hx-headers='{"X-CSRF-Token": "{{ ctx.csrf_token }}"}'{% endif %}>
+{% include "_icons.html" %}
+<a class="skip" href="#main">Przejdź do treści</a>
+{% from "_macros.html" import icon, nav_link with context %}
+{% if ctx %}
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/">Better Every Day</a>
+    <nav class="nav" aria-label="Główna nawigacja">
+      {{ nav_link('/', 'Dziś', 'today') }}
+      {{ nav_link('/dashboard', 'Panel', 'dashboard') }}
+      {{ nav_link('/habits', 'Nawyki', 'habits') }}
+      {{ nav_link('/goals', 'Cele', 'goals') }}
+      {{ nav_link('/calendar', 'Kalendarz', 'calendar') }}
+      {{ nav_link('/analytics', 'Analizy', 'analytics') }}
+      <details><summary>Więcej</summary>
+        <div>
+          {{ nav_link('/review', 'Przegląd tygodnia', 'review') }}
+          {{ nav_link('/challenges', 'Wyzwania', 'challenges') }}
+          {{ nav_link('/seasons', 'Sezony', 'seasons') }}
+          {{ nav_link('/settings', 'Ustawienia', 'settings') }}
+          {{ nav_link('/help', 'Jak to działa', 'help') }}
+        </div>
+      </details>
+    </nav>
+    <span class="who"><span class="avatar" aria-hidden="true">{{ u.initials }}</span><span>{{ u.display_name }}</span></span>
+  </div>
+</header>
+{% endif %}
+<main id="main" class="{% block mainclass %}{% endblock %}">
+  {% block content %}{% endblock %}
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</main>
+{% if ctx %}
+<nav class="tabbar" aria-label="Nawigacja mobilna">
+  <a href="/" {% if nav == 'today' %}aria-current="page"{% endif %}>{{ icon('house') }}Dziś</a>
+  <a href="/dashboard" {% if nav == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('chart-line') }}Panel</a>
+  <a href="/habits" {% if nav == 'habits' %}aria-current="page"{% endif %}>{{ icon('list-checks') }}Nawyki</a>
+  <a href="/goals" {% if nav == 'goals' %}aria-current="page"{% endif %}>{{ icon('target') }}Cele</a>
+  <a href="/more" {% if nav in ('more','calendar','analytics','review','challenges','seasons','settings','help') %}aria-current="page"{% endif %}>{{ icon('ellipsis') }}Więcej</a>
+</nav>
+{% endif %}
+</body>
+</html>

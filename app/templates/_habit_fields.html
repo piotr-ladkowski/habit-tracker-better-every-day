@@ -1,0 +1,80 @@
+{% from "_macros.html" import error_list with context %}
+{{ error_list(errors) }}
+<input type="hidden" name="template_key" value="{{ f.template_key }}">
+<label for="name">Nazwa</label>
+<input id="name" name="name" type="text" required maxlength="80" value="{{ f.name }}" autocomplete="off">
+
+<div class="field-row">
+  <div><label for="weight">Priorytet (ważność dla Ciebie)</label>
+    <select id="weight" name="weight">{% for k, v in priorities.items() %}<option value="{{ k }}" {{ 'selected' if f.weight == k }}>{{ k }} – {{ v }}</option>{% endfor %}</select>
+    <p class="hint">Priorytet to osobista ważność, nie czas ani trudność. Wpływa na wagę nawyku w Twoich wynikach.</p></div>
+  <div><label for="stage">Etap</label>
+    <select id="stage" name="stage">{% for k, v in stages.items() %}<option value="{{ k }}" {{ 'selected' if f.stage == k }}>{{ v }}</option>{% endfor %}</select></div>
+</div>
+
+<fieldset><legend>Kiedy</legend>
+  {% for k, v in schedules.items() %}
+  <label class="inline"><input type="radio" name="schedule" value="{{ k }}" {{ 'checked' if f.schedule == k }}> {{ v }}</label>
+  {% endfor %}
+  <div class="mt"><span class="hint">Dni tygodnia (dla „W wybrane dni”):</span><br>
+    {% for i in range(7) %}<label class="inline"><input type="checkbox" name="weekdays" value="{{ i }}" {{ 'checked' if i in f.weekdays }}> {{ weekday_labels[i] }}</label>{% endfor %}</div>
+  <label for="target_n">Ile razy (dla „N razy w tygodniu / miesiącu”)</label>
+  <input id="target_n" name="target_n" type="number" min="1" max="31" value="{{ f.target_n }}" class="narrow">
+  <p class="hint">Cel okresowy dostosowuje się do pauz i startu w trakcie okresu. Pominięty poniedziałek nie oznacza niezrealizowanego celu tygodniowego.</p>
+</fieldset>
+
+<div class="field-row">
+  <div><label for="minimum_text">Wersja minimalna (2 minuty)</label>
+    <input id="minimum_text" name="minimum_text" type="text" maxlength="160" value="{{ f.minimum_text }}" placeholder="np. 1 minuta">
+    <p class="hint">Tak mała, żeby nie dało się powiedzieć „nie mam czasu”.</p></div>
+  <div><label for="full_text">Pełny cel</label>
+    <input id="full_text" name="full_text" type="text" maxlength="160" value="{{ f.full_text }}" placeholder="np. 15 minut"></div>
+</div>
+
+<details class="more" open><summary>Plan działania (opcjonalny, ale pomaga)</summary>
+  <label for="identity">Kim się stajesz? (tożsamość)</label>
+  <input id="identity" name="identity" type="text" maxlength="160" value="{{ f.identity }}" placeholder="np. Jestem uważny">
+  <label for="trigger">Po czym to robisz? (wyzwalacz)</label>
+  <input id="trigger" name="trigger" type="text" maxlength="200" value="{{ f.trigger }}" placeholder="np. Po porannej kawie">
+  <label for="context">Gdzie / w jakich warunkach?</label>
+  <input id="context" name="context" type="text" maxlength="200" value="{{ f.context }}" placeholder="np. Fotel przy oknie, telefon w innym pokoju">
+  <label for="obstacle">Co najprawdopodobniej przeszkodzi?</label>
+  <input id="obstacle" name="obstacle" type="text" maxlength="200" value="{{ f.obstacle }}" placeholder="np. Wczesne spotkania">
+  <label for="fallback">Jeśli to się zdarzy, to…</label>
+  <input id="fallback" name="fallback" type="text" maxlength="200" value="{{ f.fallback }}" placeholder="np. medytuję przed snem">
+  <label for="motivation">Dlaczego to dla Ciebie ważne?</label>
+  <textarea id="motivation" name="motivation" maxlength="1000">{{ f.motivation }}</textarea>
+</details>
+
+<details class="more"><summary>Opis, kategoria i widoczność</summary>
+  <label for="description">Opis</label>
+  <textarea id="description" name="description" maxlength="1000">{{ f.description }}</textarea>
+  <label for="category">Kategoria</label>
+  <input id="category" name="category" type="text" maxlength="40" value="{{ f.category }}">
+  <fieldset><legend>Kto widzi ten nawyk?</legend>
+    <label class="inline"><input type="radio" name="visibility" value="shared" {{ 'checked' if f.visibility == 'shared' }}> Znajomy widzi nazwę i postęp</label>
+    <label class="inline"><input type="radio" name="visibility" value="private" {{ 'checked' if f.visibility == 'private' }}> Prywatny (liczy się tylko w łącznych wynikach)</label>
+  </fieldset>
+</details>
+
+<details class="more"><summary>Pomiar i punktacja (zaawansowane)</summary>
+  <div class="field-row">
+    <div><label for="measure_unit">Jednostka (opcjonalnie)</label><input id="measure_unit" name="measure_unit" type="text" maxlength="20" value="{{ f.measure_unit }}" placeholder="np. min, km"></div>
+    <div><label for="min_threshold">Próg minimum</label><input id="min_threshold" name="min_threshold" type="text" inputmode="decimal" value="{{ f.min_threshold if f.min_threshold is not none else '' }}"></div>
+    <div><label for="full_threshold">Próg celu</label><input id="full_threshold" name="full_threshold" type="text" inputmode="decimal" value="{{ f.full_threshold if f.full_threshold is not none else '' }}"></div>
+  </div>
+  <p class="hint">Jeśli podasz progi, wpisana wartość może sama ustalić status. Dla czynności subiektywnych nie podawaj progów.</p>
+  <label for="min_credit_pct">Ile liczy się minimum (% pełnego zaliczenia)</label>
+  <input id="min_credit_pct" name="min_credit_pct" type="number" min="10" max="90" value="{{ f.min_credit_pct }}" class="narrow">
+  <p class="hint">Domyślnie 50%. To ustawienie, nie reguła naukowa: wyższa wartość mniej „karze” za minimum. Zmiana działa od teraz, historia zostaje liczona dawnymi zasadami.</p>
+</details>
+
+<details class="more"><summary>Powiązania</summary>
+  <label for="common_habit_id">Wspólny nawyk (do porównań z drugą osobą)</label>
+  <select id="common_habit_id" name="common_habit_id"><option value="">— brak —</option>
+    {% for c in commons %}<option value="{{ c.id }}" {{ 'selected' if f.common_habit_id == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+  <label for="common_name">…albo utwórz nowy wspólny nawyk</label>
+  <input id="common_name" name="common_name" type="text" maxlength="80" placeholder="np. Medytacja" value="">
+  {% if goals %}<fieldset><legend>Wspiera cele</legend>
+    {% for g in goals %}<label class="inline"><input type="checkbox" name="goal_ids" value="{{ g.id }}" {{ 'checked' if g.id in f.goal_ids }}> {{ g.title }}</label>{% endfor %}</fieldset>{% endif %}
+</details>

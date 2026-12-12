@@ -1,0 +1,49 @@
+# OPERATOR FILE, not part of the Kustomize resources. Use it ONLY while the application is scaled to
+# zero through GitOps (replicas: 0), to restore or inspect data on the volume with the same image.
+#   kubectl apply -f maintenance-pod.example.yaml
+#   kubectl -n better-every-day wait --for=condition=Ready pod/better-every-day-maintenance --timeout=120s
+#   ...work (see docs/runbook.pl.md, section D2)...
+#   kubectl -n better-every-day delete pod better-every-day-maintenance
+# It mounts the same PVC, so never run it while the application pod is running.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: better-every-day-maintenance
+  namespace: better-every-day
+  labels:
+    app.kubernetes.io/name: better-every-day-maintenance
+    app.kubernetes.io/part-of: better-every-day
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: maintenance
+      image: ghcr.io/REPLACE_OWNER/better-every-day:REPLACE_WITH_FULL_COMMIT_SHA
+      command: ["sleep", "3600"] # no application, no secrets, no ports
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {cpu: 200m, memory: 128Mi}
+      volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: tmp, mountPath: /tmp}
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: better-every-day-data
+    - name: tmp
+      emptyDir:
+        sizeLimit: 64Mi

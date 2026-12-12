@@ -1,0 +1,36 @@
+# OPTIONAL. Enabling this lets every new build on `main` roll out automatically, without a Git
+# review. The default and recommended mode is pinning a full SHA in kustomization.yaml.
+# -> homelab-gitops/infrastructure/argocd/image-updaters/better-every-day.yaml
+#    and register it in infrastructure/argocd/kustomization.yaml.
+#
+# Written for Argo CD Image Updater v1 (CRD argocd-image-updater.argoproj.io/v1alpha1) and checked
+# against the published CRD schema (datreeio/CRDs-catalog). Re-check it against the CRD installed in
+# your cluster before enabling, because the project is still evolving:
+#   kubectl explain imageupdaters.argocd-image-updater.argoproj.io.spec
+#
+# Pause updates:   kubectl -n argocd delete imageupdater better-every-day   (or remove the file in Git)
+# Before a rollback or a migration, clear the override Image Updater wrote, then pin the SHA in Git:
+#   kubectl -n argocd patch application better-every-day --type json \
+#     -p '[{"op":"remove","path":"/spec/source/kustomize/images"}]'
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: better-every-day
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: better-every-day
+      images:
+        - alias: app
+          imageName: ghcr.io/REPLACE_OWNER/better-every-day
+          commonUpdateSettings:
+            # `newest-build` is the name requested for this homelab. Current Image Updater releases
+            # document the same behaviour as `latest`; use whichever your installed version accepts.
+            updateStrategy: newest-build
+            # Only for a private package; the secret lives in the argocd namespace.
+            # pullSecret: pullsecret:argocd/ghcr-pull
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/REPLACE_OWNER/better-every-day

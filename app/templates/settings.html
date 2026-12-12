@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_list with context %}
+{% block title %}Ustawienia{% endblock %}
+{% block content %}
+<h1>Ustawienia</h1>
+{% if saved %}<p class="notice ok" role="status">Zapisano.</p>{% endif %}
+{{ error_list(errors) }}
+<form method="post" action="/settings">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <label for="display_name">Imię wyświetlane</label>
+  <input id="display_name" name="display_name" type="text" maxlength="60" required value="{{ ctx.user.display_name }}">
+  <div class="field-row">
+    <div><label for="accent">Kolor</label>
+      <select id="accent" name="accent">{% for k, v in ACCENTS.items() %}<option value="{{ k }}" {{ 'selected' if ctx.user.accent == k }}>{{ v }}</option>{% endfor %}</select>
+      <p class="hint">Każda osoba ma inny kolor, żeby wykresy były czytelne.</p></div>
+    <div><label for="theme">Motyw</label>
+      <select id="theme" name="theme">
+        <option value="system" {{ 'selected' if ctx.user.theme == 'system' }}>Systemowy</option>
+        <option value="light" {{ 'selected' if ctx.user.theme == 'light' }}>Jasny</option>
+        <option value="dark" {{ 'selected' if ctx.user.theme == 'dark' }}>Ciemny</option></select></div>
+  </div>
+  <div class="field-row">
+    <div><label for="timezone">Strefa czasowa</label>
+      <input id="timezone" name="timezone" type="text" list="zones" value="{{ ctx.user.timezone }}" required>
+      <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+      <p class="hint">Dni liczą się według tej strefy. Zmiana nie przesuwa wpisów z przeszłości.</p></div>
+    <div><label for="week_start">Tydzień zaczyna się</label>
+      <select id="week_start" name="week_start"><option value="0" {{ 'selected' if ctx.user.week_start == 0 }}>w poniedziałek</option><option value="6" {{ 'selected' if ctx.user.week_start == 6 }}>w niedzielę</option></select></div>
+  </div>
+  <label class="inline"><input type="checkbox" name="share_scores" value="1" {{ 'checked' if ctx.user.share_scores }}> Pokazuj drugiej osobie moje łączne wyniki (Habit Score, Consistency Score)</label>
+  <p class="hint">Udostępniane są tylko łączne wyniki i zbiorcze liczby. Nazwy i szczegóły prywatnych nawyków, notatki, nastrój, cele prywatne i prywatne przeglądy nigdy nie są widoczne.</p>
+  <div class="actions"><button class="btn primary" type="submit">Zapisz</button></div>
+</form>
+
+<h2>Twoje dane</h2>
+<p>Eksport zawiera tylko Twoje dane (bez prywatnych treści drugiej osoby).</p>
+<p class="actions"><a class="btn" href="/export/habits.csv">Nawyki i historia (CSV)</a>
+<a class="btn" href="/export/data.json">Wszystkie dane (JSON)</a></p>
+<p class="footer-note">Konto: powiązane z Cloudflare Access. Zmiana adresu e-mail lub ponowne powiązanie tożsamości jest możliwe tylko przez operatora.</p>
+{% endblock %}

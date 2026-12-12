@@ -1,0 +1,33 @@
+{% from "_macros.html" import error_list with context %}
+{{ error_list(errors) }}
+<label for="title">Tytuł</label>
+<input id="title" name="title" type="text" required maxlength="120" value="{{ f.title }}">
+<label for="kind">Rodzaj</label>
+<select id="kind" name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if f.kind == k }}>{{ v }}</option>{% endfor %}</select>
+<fieldset><legend>Cel liczbowy</legend>
+  <div class="field-row">
+    <div><label for="initial_value">Wartość początkowa</label><input id="initial_value" name="initial_value" type="text" inputmode="decimal" value="{{ f.initial_value if f.initial_value is not none else '' }}"></div>
+    <div><label for="target_value">Wartość docelowa</label><input id="target_value" name="target_value" type="text" inputmode="decimal" value="{{ f.target_value if f.target_value is not none else '' }}"></div>
+    <div><label for="current_value">Wartość bieżąca</label><input id="current_value" name="current_value" type="text" inputmode="decimal" value="{{ f.current_value if f.current_value is not none else '' }}"></div>
+    <div><label for="unit">Jednostka</label><input id="unit" name="unit" type="text" maxlength="20" value="{{ f.unit }}"></div>
+  </div>
+  <label class="inline"><input type="radio" name="direction" value="increase" {{ 'checked' if f.direction == 'increase' }}> Rośnie (np. oszczędności)</label>
+  <label class="inline"><input type="radio" name="direction" value="decrease" {{ 'checked' if f.direction == 'decrease' }}> Maleje (np. czas biegu, waga)</label>
+</fieldset>
+<label for="criteria">Kryteria sukcesu (dla celu jakościowego obowiązkowe)</label>
+<textarea id="criteria" name="criteria" maxlength="1000">{{ f.criteria }}</textarea>
+<label for="next_action">Następny krok</label>
+<input id="next_action" name="next_action" type="text" maxlength="200" value="{{ f.next_action }}">
+<div class="field-row">
+  <div><label for="weight">Waga celu (1–5)</label><input id="weight" name="weight" type="number" min="1" max="5" value="{{ f.weight }}"></div>
+  <div><label for="deadline">Termin (opcjonalnie)</label><input id="deadline" name="deadline" type="date" value="{{ f.deadline.isoformat() if f.deadline else '' }}"></div>
+</div>
+<details class="more"><summary>Więcej</summary>
+  <label for="description">Opis</label><textarea id="description" name="description" maxlength="2000">{{ f.description }}</textarea>
+  <label for="motivation">Dlaczego to ważne?</label><textarea id="motivation" name="motivation" maxlength="2000">{{ f.motivation }}</textarea>
+  <label for="category">Kategoria</label><input id="category" name="category" type="text" maxlength="40" value="{{ f.category }}">
+  <fieldset><legend>Widoczność</legend>
+    <label class="inline"><input type="radio" name="visibility" value="private" {{ 'checked' if f.visibility == 'private' }}> Prywatny</label>
+    <label class="inline"><input type="radio" name="visibility" value="shared" {{ 'checked' if f.visibility == 'shared' }}> Znajomy widzi tytuł i postęp</label></fieldset>
+  {% if habits %}<fieldset><legend>Wspierające nawyki</legend>{% for hid, name in habits %}<label class="inline"><input type="checkbox" name="habit_ids" value="{{ hid }}" {{ 'checked' if hid in f.habit_ids }}> {{ name }}</label>{% endfor %}</fieldset>{% endif %}
+</details>

@@ -1,0 +1,9 @@
+# SNIPPET for homelab-gitops/bootstrap/projects/projects.yaml, AppProject `shared-restricted-projects`.
+# Add one entry to spec.destinations. Do NOT relax the project's resource blacklist:
+# the workload contains no Secret, ServiceAccount, Role, RoleBinding, NetworkPolicy,
+# ResourceQuota or LimitRange (the Secret is created by hand).
+spec:
+  destinations:
+    # ...existing entries...
+    - server: https://kubernetes.default.svc
+      namespace: better-every-day
