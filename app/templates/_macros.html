@@ -1,10 +1,50 @@
 {% macro icon(name) %}<svg class="i" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>{% endmacro %}
 {% macro nav_link(href, label, key) %}<a href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
-{% macro state_label(state) -%}
+{% macro state_label(state, kind='build') -%}
+  {%- if kind == 'quit' %}
+  {%- if state == 'full' %}<span class="state full">{{ icon('shield-check') }} Czysto</span>
+  {%- elif state == 'minimum' %}<span class="state minimum">{{ icon('minus') }} Ograniczone</span>
+  {%- elif state == 'missed' %}<span class="state missed">{{ icon('x') }} Wpadka</span>
+  {%- else %}<span class="state none">{{ icon('circle') }} Czeka</span>{% endif -%}
+  {%- else %}
   {%- if state == 'full' %}<span class="state full">{{ icon('check') }} Wykonane</span>
   {%- elif state == 'minimum' %}<span class="state minimum">{{ icon('minus') }} Minimum</span>
   {%- elif state == 'missed' %}<span class="state missed">{{ icon('x') }} Pominięte</span>
   {%- else %}<span class="state none">{{ icon('circle') }} Czeka</span>{% endif -%}
+  {%- endif %}
+{%- endmacro %}
+{% macro habit_icon(value, kind='build', size='') -%}
+  {%- set parsed = parse_icon(value) -%}
+  <span class="hicon {{ size }}{{ ' none' if not parsed[0] }}" aria-hidden="true">
+  {%- if parsed[0] == 'lucide' %}<svg class="i" focusable="false"><use href="#i-{{ parsed[1] }}"/></svg>
+  {%- elif parsed[0] == 'emoji' %}<span class="emoji">{{ parsed[1] }}</span>{% endif -%}
+  </span>
+{%- endmacro %}
+{% macro habit_link(url, label, host, video=False) -%}
+  <a class="linkout" href="{{ url }}" target="_blank" rel="noopener noreferrer nofollow"><span>{{ label or host }}</span>{{ icon('external-link') }}</a>
+{%- endmacro %}
+{% macro icon_picker(current, icon_groups, preset_emoji, open=False) -%}
+  {%- set parsed = parse_icon(current) -%}
+  {%- set custom = parsed[1] if parsed[0] == 'emoji' and parsed[1] not in preset_emoji else '' -%}
+  <details class="more icon-picker" data-icon-picker {{ 'open' if open }}>
+    <summary>Ikona {{ habit_icon(current) }}</summary>
+    <div class="icon-grid">
+      <label class="ipick" title="Bez ikony"><input type="radio" name="icon" value="" {{ 'checked' if not parsed[0] }}><span aria-hidden="true">–</span><span class="sr-only">Bez ikony</span></label>
+      {%- for gname, items in icon_groups.items() %}
+      <p class="ipick-group">{{ gname }}</p>
+      {%- for name, label in items.items() %}
+      <label class="ipick" title="{{ label }}"><input type="radio" name="icon" value="l:{{ name }}" {{ 'checked' if current == 'l:' ~ name }}><svg class="i" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg><span class="sr-only">{{ label }}</span></label>
+      {%- endfor %}
+      {%- endfor %}
+      <p class="ipick-group">Emoji</p>
+      {%- for e in preset_emoji %}
+      <label class="ipick"><input type="radio" name="icon" value="e:{{ e }}" {{ 'checked' if current == 'e:' ~ e }}><span class="emoji">{{ e }}</span></label>
+      {%- endfor %}
+    </div>
+    <label for="icon_custom">…albo wpisz własne emoji</label>
+    <input id="icon_custom" name="icon_custom" type="text" maxlength="16" class="narrow" value="{{ custom }}" placeholder="np. 🏊" autocomplete="off" data-icon-custom>
+    <p class="hint">Wpisane emoji ma pierwszeństwo przed wybraną ikoną.</p>
+  </details>
 {%- endmacro %}
 {% macro score(label_key, value, change=None, final=None) -%}
   {% set g = SCORE_GLOSS[label_key] %}

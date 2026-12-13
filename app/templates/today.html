@@ -21,6 +21,7 @@
 {% if not has_habits %}
   <p>Nie masz jeszcze żadnych nawyków. Zacznij od jednego, bardzo małego.</p>
   <p><a class="btn primary" href="/habits/new">{{ icon('plus') }} Dodaj pierwszy nawyk</a></p>
+  <p class="muted">Nie wiesz, od czego zacząć? Zajrzyj do <a href="/guide">poradnika</a>.</p>
 {% else %}
   {% include "partials/today_summary.html" %}
   {% if view.fixed_rows %}
@@ -39,7 +40,7 @@
 {% endif %}
 
 {% if friend and friend.due %}
-<p class="muted">{{ friend.name }}: {{ friend.done }} z {{ friend.due }} {{ friend.due|plural('zaplanowanego nawyku', 'zaplanowanych nawyków', 'zaplanowanych nawyków') }} dzisiaj.</p>
+<p class="muted mt">{{ friend.name }}: {{ friend.done }} z {{ friend.due }} {{ friend.due|plural('zaplanowanego nawyku', 'zaplanowanych nawyków', 'zaplanowanych nawyków') }} dzisiaj.</p>
 {% endif %}
 
 {% if has_habits %}{% include "partials/checkin.html" %}{% endif %}

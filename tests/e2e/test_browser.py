@@ -21,6 +21,7 @@ MAIN_PAGES = [
     "/help",
     "/more",
     "/habits/new",
+    "/guide",
 ]
 
 

@@ -35,10 +35,22 @@ class Row:
     obstacle: str = ""
     fallback: str = ""
     context: str = ""
+    icon: str = ""
+    habit_kind: str = "build"  # build | quit
+    link_url: str = ""
+    link_label: str = ""
+    link_host: str = ""
+    link_video: bool = False
+    clean_days: int | None = None  # quit habits: days since the last logged slip
+    clean_from_start: bool = False
 
     @property
     def done(self) -> bool:
         return self.state in (FULL, MINIMUM)
+
+    @property
+    def quit(self) -> bool:
+        return self.habit_kind == "quit"
 
 
 @dataclass
@@ -83,7 +95,13 @@ def quota_text(q: QuotaPeriod, day: date, today: date) -> str:
     return text
 
 
-def build_row(info: HabitInfo, facts: Facts, day: date, entry_meta: dict) -> Row | None:
+def build_row(
+    info: HabitInfo,
+    facts: Facts,
+    day: date,
+    entry_meta: dict,
+    last_slip: date | None = None,
+) -> Row | None:
     v = info.at(day)
     if v is None or not v.active:
         return None
@@ -111,7 +129,21 @@ def build_row(info: HabitInfo, facts: Facts, day: date, entry_meta: dict) -> Row
         obstacle=v.obstacle,
         fallback=v.fallback,
         context=v.context,
+        icon=info.row.icon,
+        habit_kind=info.row.kind,
+        link_url=info.row.link_url,
+        link_label=info.row.link_label,
     )
+    if row.link_url:
+        from app.links import is_video, link_host  # noqa: PLC0415
+
+        row.link_host, row.link_video = link_host(row.link_url), is_video(row.link_url)
+    if row.quit:
+        first = info.domain.first_day or day
+        if last_slip is not None and last_slip <= day:
+            row.clean_days = (day - last_slip).days
+        else:
+            row.clean_days, row.clean_from_start = (day - first).days, True
     if row.state == MINIMUM:
         row.can_minimum = True
     if cls != FIXED:
@@ -125,7 +157,12 @@ def build_row(info: HabitInfo, facts: Facts, day: date, entry_meta: dict) -> Row
     return row
 
 
-def build_today(loaded: Loaded, day: date, entry_meta: dict[int, dict[date, dict]]) -> TodayView:
+def build_today(
+    loaded: Loaded,
+    day: date,
+    entry_meta: dict[int, dict[date, dict]],
+    slips: dict[int, date] | None = None,
+) -> TodayView:
     facts = loaded.facts
     view = TodayView(day=day, is_today=day == facts.today)
     for hid, info in sorted(loaded.habits.items(), key=lambda kv: -kv[1].current(day).weight):
@@ -136,7 +173,7 @@ def build_today(loaded: Loaded, day: date, entry_meta: dict[int, dict[date, dict
         if day_class(dv, day) is not None and facts.paused(hid, day):
             view.paused.append(v.name)
             continue
-        row = build_row(info, facts, day, entry_meta.get(hid, {}))
+        row = build_row(info, facts, day, entry_meta.get(hid, {}), (slips or {}).get(hid))
         if row is None:
             continue
         view.rows.append(row)
@@ -185,8 +222,13 @@ def pick_hint(loaded: Loaded, view: TodayView) -> Hint | None:
     for row in view.rows:
         occ = recent.get(row.habit_id, [])
         if len(occ) >= 2 and occ[-1] == (yesterday, "success") and occ[-2][1] == "miss":
+            if row.quit:
+                return Hint(
+                    f"Wczoraj czysty dzień po wpadce z „{row.name}”. Oby tak dalej.",
+                    row.habit_id,
+                )
             return Hint(
-                f"Wróciłeś do „{row.name}” po przerwie. To właśnie się liczy.", row.habit_id
+                f"„{row.name}” znowu idzie po przerwie. To właśnie się liczy.", row.habit_id
             )
     # 2. never miss twice: yesterday missed or unlogged, today still open
     for row in view.rows:
@@ -197,6 +239,16 @@ def pick_hint(loaded: Loaded, view: TodayView) -> Hint | None:
             and occ[-1][0] == yesterday
             and occ[-1][1] in ("miss", "unlogged")
         ):
+            if row.quit:
+                if occ[-1][1] == "unlogged":
+                    return Hint(
+                        f"Wczoraj nie ma wpisu przy „{row.name}”. Uzupełnij, jeśli pamiętasz, jak było.",
+                        row.habit_id,
+                    )
+                return Hint(
+                    f"Wczoraj była wpadka z „{row.name}”. Zdarza się, byle dziś nie było drugiej.",
+                    row.habit_id,
+                )
             mini = row.minimum_text or "wersja minimalna"
             return Hint(
                 f"Wczoraj „{row.name}” nie wyszło. Dziś wystarczy minimum: {mini}.", row.habit_id
@@ -240,6 +292,27 @@ def friend_today(loaded: Loaded, name: str, day: date) -> FriendToday:
         due += 1
         done += 1 if loaded.facts.state_on(hid, day) in (FULL, MINIMUM) else 0
     return FriendToday(name, done, due)
+
+
+def last_slips(s, user_id: int, until: date) -> dict[int, date]:
+    """Most recent logged slip (a "missed" entry) per quit habit, on or before ``until``."""
+    from sqlalchemy import func, select
+
+    from app import models as m
+
+    return dict(
+        s.execute(
+            select(m.Entry.habit_id, func.max(m.Entry.local_date))
+            .join(m.Habit, m.Habit.id == m.Entry.habit_id)
+            .where(
+                m.Entry.user_id == user_id,
+                m.Habit.kind == "quit",
+                m.Entry.state == "missed",
+                m.Entry.local_date <= until,
+            )
+            .group_by(m.Entry.habit_id)
+        ).all()
+    )
 
 
 def entry_meta(s, user_id: int, since: date, until: date) -> dict[int, dict[date, dict]]:

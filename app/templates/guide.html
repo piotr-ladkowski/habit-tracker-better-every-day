@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Poradnik nawyków{% endblock %}
+{% block content %}
+<div class="prose">
+<div class="page-head"><div><h1>Poradnik nawyków</h1>
+  <p class="muted">Rady z książek i badań, na których oparta jest aplikacja, i gdzie je tu znajdziesz.</p></div></div>
+<p class="lead">Jeśli masz zapamiętać jedno: zacznij od bardzo małej wersji, rób ją zawsze po tej samej czynności i miej plan na dzień, kiedy coś pójdzie nie tak. Po pominięciu po prostu wróć następnym razem.</p>
+<p class="hint">Przy każdej zasadzie jest dopisek: <em>badanie</em> to wynik opublikowanych badań, <em>praktyka</em> to rada z książki, popularna, ale bez kontrolowanych eksperymentów za plecami. Pełne źródła są na dole i w <a href="/help">Jak to działa</a>.</p>
+
+<p class="toc">Spis: <a href="#start">na start</a> · <a href="#budowanie">budowanie</a> · <a href="#rzucanie">rzucanie</a> · <a href="#potkniecia">potknięcia</a> · <a href="#ludzie">razem</a> · <a href="#zrodla">źródła</a></p>
+
+<section id="start">
+  <h2>Na start, w pięciu krokach</h2>
+  <ol>
+    <li><strong>Jeden nawyk naraz.</strong> Kolejny dodaj, kiedy pierwszy idzie już prawie sam.</li>
+    <li><strong>Minimum na 2 minuty.</strong> Na przykład „założyć buty do biegania”. Bieg na 5 km to już bonus.</li>
+    <li><strong>Po czym?</strong> Dokończ zdanie: „Po <em>[coś, co już robisz]</em> robię <em>[nawyk]</em> w <em>[miejsce]</em>”.</li>
+    <li><strong>Plan B.</strong> „Jeśli <em>[przeszkoda]</em>, to <em>[co robię zamiast]</em>”.</li>
+    <li><strong>Zapisuj i wracaj.</strong> Jedno kliknięcie dziennie. Jak coś pominiesz, liczy się następny raz.</li>
+  </ol>
+  <p><a class="btn primary" href="/habits/new">{{ icon('plus') }} Utwórz nawyk według tych kroków</a></p>
+</section>
+
+<h2 id="budowanie">Budowanie nawyku</h2>
+<div class="rules">
+  <article><div><h3><span class="n">1.</span>Zacznij od śmiesznie małej wersji <small class="muted">praktyka</small></h3>
+      <p>Najtrudniej jest zacząć. Dwie minuty to za mało, żeby wymówka „nie mam czasu” zadziałała. Jak już siedzisz na macie, zwykle zostajesz dłużej, a jak nie, to minimum i tak się liczy.</p>
+      <ul><li>Ustaw minimum tak: „1 strona”, „1 minuta”, „1 zdanie”.</li>
+        <li>Podnoś poprzeczkę dopiero wtedy, kiedy minimum robisz bez zastanawiania się.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> pole „Wersja minimalna” i przycisk <em>Minimum</em> na ekranie Dziś. Minimum liczy się w całości do Consistency Score.</p>
+  </article>
+
+  <article><div><h3><span class="n">2.</span>Podepnij nawyk pod coś, co już robisz <small class="muted">badanie i praktyka</small></h3>
+      <p>Plan „kiedy i gdzie” wyraźnie zwiększa szansę, że faktycznie coś zrobisz. W meta-analizie Gollwitzera i Sheerana (94 testy) średni efekt wyniósł d = 0,65. Najprościej podpiąć nowy nawyk pod coś, co robisz codziennie i tak: kawę, mycie zębów, włączenie komputera.</p>
+      <ul><li>Wzór: „Po <em>X</em> robię <em>Y</em> w <em>Z</em>”. Im konkretniej, tym lepiej.</li>
+        <li>Najlepiej, żeby to była ta sama pora i to samo miejsce.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> pola „Po czym to robisz?” i „Gdzie / w jakich warunkach?”. Ten tekst widać przy nawyku, dopóki go nie odhaczysz.</p>
+  </article>
+
+  <article id="plan"><div><h3><span class="n">3.</span>Plan „jeśli–to” na przeszkody <small class="muted">badanie</small></h3>
+      <p>Pomyśl o celu, a zaraz potem o tym, co najpewniej Ci przeszkodzi, i z góry zdecyduj, co wtedy zrobisz. Badania Oettingen pokazują, że takie zestawienie działa lepiej niż samo pozytywne myślenie. Ta metoda nazywa się WOOP: życzenie, efekt, przeszkoda, plan.</p>
+      <ul><li>„Jeśli rano będzie spotkanie, to medytuję po obiedzie.”</li>
+        <li>„Jeśli pada, to trening w domu, 10 minut.”</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> pola „Co najprawdopodobniej przeszkodzi?” i „Jeśli to się zdarzy, to…”. Plan zobaczysz w szczegółach nawyku na ekranie Dziś.</p>
+  </article>
+
+  <article><div><h3><span class="n">4.</span>Ustaw sobie otoczenie <small class="muted">praktyka</small></h3>
+      <p>Zamiast liczyć na silną wolę, zmień to, co masz pod ręką. Częściej robisz to, co widzisz i co jest blisko. Rzadziej to, co wymaga trzech kroków.</p>
+      <ul><li>Przygotuj wszystko wieczorem: strój na trening przy łóżku, książkę na poduszce, rozłożoną matę.</li>
+        <li>Skróć drogę do startu, na przykład trzymaj film z medytacją pod jednym kliknięciem.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> link przy nawyku (np. do filmu z medytacją) otwierasz prosto z ekranu Dziś. Ikona pomaga od razu znaleźć nawyk na liście.</p>
+  </article>
+
+  <article><div><h3><span class="n">5.</span>Niech to będzie przyjemne od razu <small class="muted">praktyka</small></h3>
+      <p>Efekty nawyków widać po tygodniach, a mózg lepiej uczy się na tym, co dostaje od razu. Daj sobie coś przyjemnego teraz: odhaczenie, krótkie „jest!” po zrobieniu, ulubioną muzykę puszczaną tylko na treningu.</p>
+      <ul><li>Ciesz się też z minimum.</li>
+        <li>Rób to z ludźmi, dla których to normalne.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> odhaczasz jednym kliknięciem, a kółko postępu dnia od razu się zapełnia.</p>
+  </article>
+
+  <article><div><h3><span class="n">6.</span>Myśl o tym, kim chcesz być <small class="muted">praktyka</small></h3>
+      <p>Cel w stylu „przeczytać 12 książek” znika po dwunastej książce. Zdanie „jestem osobą, która czyta” zostaje z Tobą dłużej. Każde, nawet małe, wykonanie traktuj jak potwierdzenie tego zdania.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> pole „Kim się stajesz?”, widoczne przy nawyku obok wyzwalacza.</p>
+  </article>
+</div>
+
+<h2 id="rzucanie">Rzucanie nawyku (snus, alkohol, telefon w łóżku…)</h2>
+<div class="rules">
+  <article><div><h3><span class="n">7.</span>Odwróć te same zasady <small class="muted">praktyka</small></h3>
+      <p>To, co pomaga budować nawyk, działa też w drugą stronę. Zły nawyk ma być trudny do zauważenia, trudny do zrobienia i mało przyjemny.</p>
+      <ul><li><strong>Schowaj go.</strong> Nie noś zapasu w kieszeni ani w samochodzie, ładuj telefon poza sypialnią.</li>
+        <li><strong>Utrudnij go.</strong> Nie kupuj na zapas, wyloguj się z aplikacji, odłóż rzecz w niewygodne miejsce.</li>
+        <li><strong>Znajdź zamiennik.</strong> Zły nawyk zwykle coś Ci daje, np. przerwę albo chwilę ulgi przy stresie. Zaplanuj, co zrobisz zamiast: guma, woda, 5 minut spaceru, kilka oddechów.</li>
+        <li><strong>Poznaj momenty, w których kusi.</strong> Zapisz je (kawa, stres, impreza, nuda) i na każdy miej plan „jeśli–to”.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> rodzaj nawyku „Rzucam”. Dzień bez wpadki zapisujesz jako „Czysto”, dzień ograniczony jako „Ograniczone”, a wpadkę przyciskiem „Wpadka”. Przy nawyku widać, ile dni minęło od ostatniej wpadki. Możesz zacząć od <a href="/habits/new?template=no_snus">szablonu „Bez snusa”</a>.</p>
+  </article>
+
+  <article><div><h3><span class="n">8.</span>Możesz rzucać stopniowo <small class="muted">praktyka</small></h3>
+      <p>Jeśli zero od razu to za dużo, ustal konkretną granicę „dnia ograniczonego”, np. najwyżej jedna saszetka, i zapisuj ją jako częściowy sukces. Granica musi być konkretna, bo inaczej łatwo ją sobie przesuwać.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> pole „Dzień ograniczony” działa jak minimum i liczy się częściowo do Habit Score.</p>
+  </article>
+</div>
+<p class="notice">Nikotyna i alkohol uzależniają fizycznie, więc samo zapisywanie może nie wystarczyć. Jeśli ciężko Ci przestać, pogadaj z lekarzem albo farmaceutą o leczeniu.</p>
+
+<h2 id="potkniecia">Potknięcia i cierpliwość</h2>
+<div class="rules">
+  <article><div><h3><span class="n">9.</span>Nigdy dwa razy z rzędu <small class="muted">badanie</small></h3>
+      <p>W badaniu Lally i współpracowników jedno pominięcie nie zaszkodziło budowaniu nawyku. Gorzej, kiedy pominięć robi się kilka pod rząd. Dlatego po potknięciu skup się na następnym razie, nawet w wersji minimum.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> podpowiedź na ekranie Dziś po wczorajszym pominięciu, Comeback Rate (jak często wracasz) i osiągnięcie „Powrót”.</p>
+  </article>
+
+  <article><div><h3><span class="n">10.</span>Nie ma magicznych 21 dni <small class="muted">badanie</small></h3>
+      <p>W tym samym badaniu nawyk stawał się automatyczny po czasie od 18 do 254 dni. Zamiast odliczać dni, co jakiś czas sprawdź, czy coś zaczyna dziać się samo.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> co kilka tygodni krótkie pytania o automatyzm w Przeglądzie tygodnia i etapy nawyku: budowanie, utrwalanie, podtrzymywanie.</p>
+  </article>
+
+  <article><div><h3><span class="n">11.</span>Mierz, ale nie wariuj z seriami <small class="muted">badanie</small></h3>
+      <p>Zapisywanie postępu pomaga osiągać cele. Z seriami trzeba jednak uważać, bo przerwana seria potrafi zniechęcić. Patrz raczej na to, jak regularnie coś robisz przez kilka tygodni.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> najważniejsze liczby to regularność i jakość (Consistency i Habit Score), seria jest dodatkiem. Dzień bez wpisu nigdy nie liczy się jako sukces.</p>
+  </article>
+
+  <article><div><h3><span class="n">12.</span>Raz w tygodniu spójrz wstecz <small class="muted">praktyka</small></h3>
+      <p>Kilka minut w tygodniu wystarczy: co wyszło, co przeszkodziło, co uprościć. Większe plany rób w cyklach po około 12 tygodni, bo to dość czasu na zmianę, a termin wciąż jest blisko. Porównuj się z sobą sprzed kilku tygodni, wtedy łatwiej zauważyć postęp.</p>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> <a href="/review">Przegląd tygodnia</a>, <a href="/seasons">Sezony</a> i porównanie z wcześniejszym okresem w Panelu.</p>
+  </article>
+</div>
+
+<h2 id="ludzie">Ludzie</h2>
+<div class="rules">
+  <article><div><h3><span class="n">13.</span>Róbcie to razem, ale bez wyścigu <small class="muted">badanie</small></h3>
+      <p>Według teorii autodeterminacji (Ryan i Deci) motywacja trzyma się dłużej, kiedy sam wybierasz cel, widzisz, że Ci wychodzi, i masz obok kogoś, kto robi coś podobnego. Porównywanie się czasem motywuje, a czasem zniechęca, więc lepiej się dopingować niż ścigać.</p>
+      <ul><li>Wymieniajcie się linkami, które Wam pomagają: medytacja, trening, przepis.</li>
+        <li>Porównujcie się przede wszystkim z sobą sprzed kilku tygodni.</li></ul>
+    </div>
+    <p class="in-app"><strong>W aplikacji:</strong> druga osoba widzi tylko nawyki oznaczone jako wspólne i Twoje łączne wyniki, jeśli je udostępniasz. Do tego wspólne <a href="/challenges">wyzwania</a> i <a href="/seasons">sezony</a>.</p>
+  </article>
+</div>
+
+<h2 id="zrodla">Źródła</h2>
+<ul class="src">
+  <li>Lally, van Jaarsveld, Potts, Wardle (2010). How are habits formed: Modelling habit formation in the real world. <em>European Journal of Social Psychology</em>. (badanie)</li>
+  <li>Gollwitzer, Sheeran (2006). Implementation intentions and goal achievement: A meta-analysis. <em>Advances in Experimental Social Psychology</em>. (badanie)</li>
+  <li>Gollwitzer (1999). Implementation intentions: Strong effects of simple plans. <em>American Psychologist</em>. (badanie)</li>
+  <li>Oettingen (2012). Future thought and behaviour change. <em>European Review of Social Psychology</em>; Oettingen (2014). <em>Rethinking Positive Thinking</em>. (badanie)</li>
+  <li>Harkin i in. (2016). Does monitoring goal progress promote goal attainment? <em>Psychological Bulletin</em>. (badanie)</li>
+  <li>Ryan, Deci (2000). Self-determination theory. <em>American Psychologist</em>; Festinger (1954). A theory of social comparison processes. (badanie)</li>
+  <li>Silverman, Barasch (2022). On or off track: How (broken) streaks affect consumer decisions. <em>Journal of Consumer Research</em>. (badanie)</li>
+  <li>Clear (2018). <em>Atomic Habits</em>; Fogg (2019). <em>Tiny Habits</em>. (praktyka)</li>
+  <li>Moran, Lennington (2013). <em>The 12 Week Year</em>; Sullivan, Hardy (2020). <em>The Gap and the Gain</em>; Amabile, Kramer (2011). <em>The Progress Principle</em>; Pink (2009). <em>Drive</em>. (praktyka)</li>
+</ul>
+<p class="hint">Rady z książek opisaliśmy tu własnymi słowami. Numery DOI i to, co dokładnie sprawdziliśmy w każdym źródle, są w pliku <code>docs/methodology.md</code>.</p>
+</div>
+{% endblock %}

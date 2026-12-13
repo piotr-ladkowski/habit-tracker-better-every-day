@@ -15,6 +15,7 @@ from app.deps import Ctx, get_ctx
 from app.domain import streaks
 from app.domain.schedule import open_quotas
 from app.domain.types import FLEX_KIND
+from app.links import link_host
 from app.routes.common import fragment, parse_optional_float
 from app.services import habits as svc
 from app.services import pauses as pause_svc
@@ -54,6 +55,11 @@ class HabitFormIn(BaseModel):
     goal_ids: list[str] = Field(default_factory=list)
     template_key: str = ""
     start_date: str = ""
+    kind: str = "build"
+    icon: str = ""
+    icon_custom: str = ""
+    link_url: str = ""
+    link_label: str = ""
 
     def to_form(self) -> tuple[svc.HabitForm, list[str]]:
         errs: list[str] = []
@@ -99,6 +105,11 @@ class HabitFormIn(BaseModel):
             common_name=self.common_name,
             goal_ids=[int(g) for g in self.goal_ids if g.isdigit()],
             template_key=self.template_key,
+            kind=self.kind,
+            icon=self.icon,
+            icon_custom=self.icon_custom,
+            link_url=self.link_url,
+            link_label=self.link_label,
         )
         if self.start_date.strip():
             try:
@@ -128,6 +139,7 @@ def _form_context(s, ctx: Ctx, **extra):
     return {
         "goals": goals,
         "commons": commons,
+        "kinds": svc.KINDS,
         "stages": svc.STAGES,
         "priorities": svc.PRIORITIES,
         "schedules": svc.SCHEDULE_LABELS,
@@ -155,6 +167,7 @@ def habits_page(request: Request, ctx: Ctx = Depends(get_ctx)):
                 "latest": latest,
                 "schedule": describe_schedule(latest),
                 "pending": latest.effective_from > ctx.today,
+                "host": link_host(info.row.link_url) if info.row.link_url else "",
             }
             (archived if info.row.archived_at else active).append(entry)
         pauses = pause_svc.list_active(s, ctx.user.id)

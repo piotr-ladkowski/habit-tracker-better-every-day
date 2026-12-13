@@ -79,11 +79,20 @@ class CommonHabit(Base):
 
 class Habit(Base):
     __tablename__ = "habits"
-    __table_args__ = (Index("ix_habits_user", "user_id", "archived_at"),)
+    __table_args__ = (
+        Index("ix_habits_user", "user_id", "archived_at"),
+        CheckConstraint("kind IN ('build','quit')", name="kind"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     common_habit_id: Mapped[int | None] = mapped_column(ForeignKey("common_habits.id"))
     template_key: Mapped[str | None] = mapped_column(String(32))
+    # Presentation only, never part of scoring, so not versioned.
+    # build = do something; quit = refrain from something (a clean day is a "full" entry).
+    kind: Mapped[str] = mapped_column(String(8), default="build")
+    icon: Mapped[str] = mapped_column(String(40), default="")  # "l:<lucide>" or "e:<emoji>"
+    link_url: Mapped[str] = mapped_column(String(500), default="")
+    link_label: Mapped[str] = mapped_column(String(60), default="")
     archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = _ts()
     versions: Mapped[list[HabitVersion]] = relationship(

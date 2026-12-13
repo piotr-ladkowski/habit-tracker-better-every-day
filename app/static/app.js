@@ -65,6 +65,23 @@
     if (b && lastTrigger) { e.preventDefault(); htmx.trigger(lastTrigger, lastTrigger.tagName === 'FORM' ? 'submit' : 'click'); }
   });
 
+  // Icon picker: choosing a preset clears the custom emoji, typing an emoji clears the preset.
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'icon' && t.type === 'radio') {
+      var picker = t.closest('[data-icon-picker]');
+      var custom = picker && picker.querySelector('[data-icon-custom]');
+      if (custom) custom.value = '';
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-icon-custom') && t.value.trim()) {
+      var picker = t.closest('[data-icon-picker]');
+      if (picker) picker.querySelectorAll('input[name="icon"]').forEach(function (r) { r.checked = false; });
+    }
+  });
+
   // Charts: the configuration is JSON in a data attribute (htmx strips <script> from fragments).
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function initCharts(root) {

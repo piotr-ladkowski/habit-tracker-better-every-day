@@ -65,5 +65,10 @@ no HIGH finding that has a fix available; the remaining HIGH findings are unfixe
   level. Encrypt off-cluster copies (see `docs/operations.md`).
 * A person with access to the Kubernetes namespace can read the Secret.
 * The two people can see what the app deliberately shares (`docs/privacy.md`); that is by design.
+* Habit links are stored only as absolute `http(s)` URLs, rendered with
+  `rel="noopener noreferrer nofollow"` and `target="_blank"`. `javascript:`, `data:` and relative
+  URLs are refused, so a stored link cannot run script in another member's browser.
+* Icons are either a name from a fixed list (an id in the bundled sprite) or a short emoji checked
+  character by character; both are escaped like any other text.
 * There is no rate limiting inside the app. Cloudflare Access is the gate, and a single-writer SQLite
   database bounds what an authenticated user can do.

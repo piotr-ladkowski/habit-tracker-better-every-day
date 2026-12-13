@@ -1,31 +1,40 @@
-{% from "_macros.html" import icon, state_label with context %}
+{% from "_macros.html" import icon, state_label, habit_icon, habit_link with context %}
 {% set tgt = '#h-' ~ r.habit_id %}
-<li class="habit" id="h-{{ r.habit_id }}" data-row data-save="{{ 'saved' if saved else 'idle' }}">
-  <div>
-    <h3 class="habit-name">{{ r.name }}</h3>
+<li class="habit" id="h-{{ r.habit_id }}" data-row data-save="{{ 'saved' if saved else 'idle' }}" data-state="{{ r.state or 'none' }}" data-kind="{{ r.habit_kind }}">
+  {{ habit_icon(r.icon, r.habit_kind) }}
+  <div class="habit-body">
+    <div class="habit-title"><h3 class="habit-name">{{ r.name }}</h3>
+      {% if r.quit and r.clean_days is not none %}<span class="daysline" title="{{ 'Liczone od startu nawyku' if r.clean_from_start else 'Liczone od ostatniej zapisanej wpadki' }}">{% if r.clean_from_start %}dzień {{ r.clean_days + 1 }} bez zapisanej wpadki{% elif r.clean_days == 0 %}wpadka tego dnia{% else %}{{ r.clean_days }} {{ r.clean_days|plural('dzień', 'dni', 'dni') }} od ostatniej wpadki{% endif %}</span>{% endif %}
+    </div>
     {% if r.kind == 'fixed' %}
-      <p class="habit-req">{% if r.minimum_text %}Minimum: {{ r.minimum_text }}{% endif %}{% if r.minimum_text and r.full_text %} · {% endif %}{% if r.full_text %}Cel: {{ r.full_text }}{% endif %}</p>
+      {% if r.minimum_text or r.full_text %}<p class="habit-req">{% if r.minimum_text %}{{ 'Ograniczone' if r.quit else 'Minimum' }}: {{ r.minimum_text }}{% endif %}{% if r.minimum_text and r.full_text %} · {% endif %}{% if r.full_text %}{{ 'Czysto' if r.quit else 'Cel' }}: {{ r.full_text }}{% endif %}</p>{% endif %}
     {% else %}
       <p class="habit-req">{{ r.quota_text }}{% if r.quota and r.quota.target and r.quota.counted >= r.quota.target %} · cel osiągnięty{% endif %}</p>
       {% if r.minimum_text or r.full_text %}<p class="habit-req">{% if r.minimum_text %}Minimum: {{ r.minimum_text }}{% endif %}{% if r.minimum_text and r.full_text %} · {% endif %}{% if r.full_text %}Cel: {{ r.full_text }}{% endif %}</p>{% endif %}
     {% endif %}
     {% if r.trigger and not r.state %}<p class="habit-cue">{{ r.trigger }}{% if r.identity %} · {{ r.identity }}{% endif %}</p>{% endif %}
+    {% if r.link_url %}<div class="habit-meta">{{ habit_link(r.link_url, r.link_label, r.link_host, r.link_video) }}</div>{% endif %}
   </div>
   <div class="habit-actions">
     {% if r.can_minimum or r.state == 'minimum' %}
     <button class="btn main" type="button" aria-pressed="{{ 'true' if r.state == 'minimum' else 'false' }}"
       hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
-      hx-vals='{"date": "{{ day.isoformat() }}", "state": "minimum", "rev": {{ r.revision }}}'>{{ icon('minus') }} Minimum</button>
+      hx-vals='{"date": "{{ day.isoformat() }}", "state": "minimum", "rev": {{ r.revision }}}'>{{ icon('minus') }} {{ 'Ograniczone' if r.quit else 'Minimum' }}</button>
     {% endif %}
     <button class="btn main {{ '' if r.can_minimum else 'primary' }}" type="button" aria-pressed="{{ 'true' if r.state == 'full' else 'false' }}"
       hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
-      hx-vals='{"date": "{{ day.isoformat() }}", "state": "full", "rev": {{ r.revision }}}'>{{ icon('check') }} {% if r.kind == 'quota' and not r.can_minimum %}Zapisz: {{ r.name|lower }}{% else %}Wykonane{% endif %}</button>
+      hx-vals='{"date": "{{ day.isoformat() }}", "state": "full", "rev": {{ r.revision }}}'>{% if r.quit %}{{ icon('shield-check') }} Czysto{% else %}{{ icon('check') }} {% if r.kind == 'quota' and not r.can_minimum %}Zapisz: {{ r.name|lower }}{% else %}Wykonane{% endif %}{% endif %}</button>
+    {% if r.quit and r.kind == 'fixed' and r.state != 'missed' %}
+    <button class="btn quiet small" type="button"
+      hx-post="/entries/{{ r.habit_id }}" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
+      hx-vals='{"date": "{{ day.isoformat() }}", "state": "missed", "rev": {{ r.revision }}}'>{{ icon('x') }} Wpadka</button>
+    {% endif %}
     {% if r.state %}
     <button class="btn quiet small" type="button" hx-post="/entries/{{ r.habit_id }}/undo" hx-target="{{ tgt }}" hx-swap="outerHTML" hx-sync="{{ tgt }}:drop" hx-disabled-elt="this"
       hx-vals='{"date": "{{ day.isoformat() }}", "rev": {{ r.revision }}}'>{{ icon('undo-2') }} Cofnij</button>
     {% endif %}
   </div>
-  <p class="save-msg" role="status"><span data-msg>{% if message %}{{ message }}{% elif r.state %}{{ state_label(r.state) }}{% endif %}</span>
+  <p class="save-msg" role="status"><span data-msg>{% if message %}{{ message }}{% elif r.state %}{{ state_label(r.state, r.habit_kind) }}{% endif %}</span>
     <button class="btn small" type="button" data-retry hidden>{{ icon('refresh-cw') }} Ponów</button></p>
   <details class="more">
     <summary>Szczegóły</summary>
@@ -34,15 +43,15 @@
       <input type="hidden" name="rev" value="{{ r.revision }}">
       <fieldset><legend>Status</legend>
         {% if r.unit %}<label class="inline"><input type="radio" name="state" value="auto" checked> Wg wartości</label>{% endif %}
-        <label class="inline"><input type="radio" name="state" value="full" {{ 'checked' if r.state == 'full' and not r.unit }}> Wykonane</label>
-        <label class="inline"><input type="radio" name="state" value="minimum" {{ 'checked' if r.state == 'minimum' and not r.unit }}> Minimum</label>
-        {% if r.kind == 'fixed' %}<label class="inline"><input type="radio" name="state" value="missed" {{ 'checked' if r.state == 'missed' and not r.unit }}> Nie dziś</label>{% endif %}
+        <label class="inline"><input type="radio" name="state" value="full" {{ 'checked' if r.state == 'full' and not r.unit }}> {{ 'Czysto' if r.quit else 'Wykonane' }}</label>
+        <label class="inline"><input type="radio" name="state" value="minimum" {{ 'checked' if r.state == 'minimum' and not r.unit }}> {{ 'Ograniczone' if r.quit else 'Minimum' }}</label>
+        {% if r.kind == 'fixed' %}<label class="inline"><input type="radio" name="state" value="missed" {{ 'checked' if r.state == 'missed' and not r.unit }}> {{ 'Wpadka' if r.quit else 'Nie dziś' }}</label>{% endif %}
       </fieldset>
       {% if r.unit %}<label for="v-{{ r.habit_id }}">Wartość ({{ r.unit }})</label>
       <input id="v-{{ r.habit_id }}" type="number" name="value" step="any" value="{{ r.value if r.value is not none }}">{% endif %}
       <label for="n-{{ r.habit_id }}">Notatka (prywatna)</label>
       <textarea id="n-{{ r.habit_id }}" name="note" maxlength="2000">{{ r.note }}</textarea>
-      {% if r.fallback or r.obstacle %}<p class="hint">{% if r.obstacle %}Przeszkoda: {{ r.obstacle }}. {% endif %}{% if r.fallback %}Plan awaryjny: {{ r.fallback }}.{% endif %}</p>{% endif %}
+      {% if r.fallback or r.obstacle %}<p class="hint">{% if r.obstacle %}{{ 'Kiedy kusi' if r.quit else 'Przeszkoda' }}: {{ r.obstacle }}. {% endif %}{% if r.fallback %}Plan awaryjny: {{ r.fallback }}.{% endif %}</p>{% endif %}
       <div class="actions"><button class="btn primary small" type="submit">Zapisz</button></div>
     </form>
   </details>

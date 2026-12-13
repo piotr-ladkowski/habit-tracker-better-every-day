@@ -2,7 +2,7 @@
   {% if view.due %}
   <div class="summary" aria-label="Postęp dnia">
     <strong>{{ view.done }} z {{ view.due }}</strong>
-    <span class="muted">{% if view.remaining %}zostało {{ view.remaining }}{% else %}wszystko zapisane{% endif %}</span>
+    <span class="muted">{% if view.remaining %}{{ view.remaining|plural('został', 'zostały', 'zostało') }} {{ view.remaining }}{% elif view.done == view.due %}na dziś wszystko{% else %}wszystko zapisane{% endif %}</span>
     <progress class="meter grow" max="{{ view.due }}" value="{{ view.done }}" aria-label="Zapisane dziś: {{ view.done }} z {{ view.due }}">{{ view.done }} z {{ view.due }}</progress>
   </div>
   {% endif %}

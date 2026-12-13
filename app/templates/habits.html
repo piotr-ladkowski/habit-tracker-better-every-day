@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon with context %}
+{% from "_macros.html" import icon, habit_icon, habit_link with context %}
 {% block title %}Nawyki{% endblock %}
 {% block content %}
 <div class="page-head"><h1>Nawyki</h1>
@@ -8,21 +8,26 @@
 
 {% if not active %}
 <p>Nie masz jeszcze nawyków. Zacznij od szablonu i zmień w nim wszystko, co chcesz:</p>
-<ul>{% for key, t in templates.items() %}<li><a href="/habits/new?template={{ key }}">{{ t.name }}</a></li>{% endfor %}</ul>
+{% include "partials/template_links.html" %}
 {% else %}
 <ul class="list">
   {% for e in active %}
-  <li>
-    <h3 class="habit-name"><a href="/habits/{{ e.info.id }}">{{ e.v.name }}</a></h3>
-    <p class="habit-req">{{ e.schedule }} · priorytet {{ e.v.weight }} ({{ priorities[e.v.weight]|lower }}) · {{ stages[e.v.stage]|lower }}
-      {% if e.v.visibility == 'private' %}· {{ icon('lock') }} prywatny{% endif %}
-      {% if e.pending %}· <span class="tag">zmiana od {{ e.latest.effective_from|short }}</span>{% endif %}</p>
-    <p class="habit-req">{% if e.v.minimum_text %}Minimum: {{ e.v.minimum_text }}{% endif %}{% if e.v.minimum_text and e.v.full_text %} · {% endif %}{% if e.v.full_text %}Cel: {{ e.v.full_text }}{% endif %}</p>
+  <li class="habit">
+    {{ habit_icon(e.info.row.icon, e.info.row.kind) }}
+    <div class="habit-body">
+      <div class="habit-title"><h3 class="habit-name"><a href="/habits/{{ e.info.id }}">{{ e.v.name }}</a></h3>
+        {% if e.info.row.kind == 'quit' %}<span class="tag">rzucam</span>{% endif %}
+        {% if e.v.visibility == 'private' %}<span class="tag">{{ icon('lock') }} prywatny</span>{% endif %}
+        {% if e.pending %}<span class="tag">zmiana od {{ e.latest.effective_from|short }}</span>{% endif %}</div>
+      <p class="habit-req">{{ e.schedule }} · priorytet {{ e.v.weight }} ({{ priorities[e.v.weight]|lower }}) · {{ stages[e.v.stage]|lower }}</p>
+      {% if e.v.minimum_text or e.v.full_text %}<p class="habit-req">{% if e.v.minimum_text %}{{ 'Ograniczone' if e.info.row.kind == 'quit' else 'Minimum' }}: {{ e.v.minimum_text }}{% endif %}{% if e.v.minimum_text and e.v.full_text %} · {% endif %}{% if e.v.full_text %}{{ 'Czysto' if e.info.row.kind == 'quit' else 'Cel' }}: {{ e.v.full_text }}{% endif %}</p>{% endif %}
+      {% if e.info.row.link_url %}<div class="habit-meta">{{ habit_link(e.info.row.link_url, e.info.row.link_label, e.host) }}</div>{% endif %}
+    </div>
   </li>
   {% endfor %}
 </ul>
-<details class="more"><summary>Zacznij od szablonu</summary>
-  <ul>{% for key, t in templates.items() %}<li><a href="/habits/new?template={{ key }}">{{ t.name }}</a></li>{% endfor %}</ul>
+<details class="more mt"><summary>Zacznij od szablonu</summary>
+  {% include "partials/template_links.html" %}
 </details>
 {% endif %}
 

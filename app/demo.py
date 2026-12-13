@@ -37,8 +37,15 @@ PLANS = [
         ("deep_work", {}, "shared", False),
         ("language", {}, "shared", False),
         ("exercise", {"name": "Siłownia"}, "shared", False),
+        ("no_snus", {}, "shared", False),
     ],
 ]
+DEMO_LINKS = {
+    "meditation": (
+        "https://www.youtube.com/results?search_query=medytacja+10+minut",
+        "Medytacja 10 min",
+    ),
+}
 
 
 def seed_demo(db: Database, settings: Settings, weeks: int = 26, years_of_data: float = 0.0) -> str:
@@ -74,8 +81,15 @@ def seed_demo(db: Database, settings: Settings, weeks: int = 26, years_of_data: 
         for ui, u in enumerate(users):
             for key, overrides, visibility, is_common in PLANS[ui % 2]:
                 t = {**TEMPLATES[key], **overrides}
+                link, label = DEMO_LINKS.get(key, ("", ""))
                 habit = m.Habit(
-                    user_id=u.id, template_key=key, common_habit_id=common.id if is_common else None
+                    user_id=u.id,
+                    template_key=key,
+                    common_habit_id=common.id if is_common else None,
+                    kind=t.get("kind", "build"),
+                    icon=t.get("icon", ""),
+                    link_url=link,
+                    link_label=label,
                 )
                 s.add(habit)
                 s.flush()

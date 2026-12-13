@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, state_label with context %}
+{% from "_macros.html" import icon, state_label, habit_icon, habit_link with context %}
 {% block title %}{{ f.name }}{% endblock %}
 {% block content %}
 {% set cur = info.current(ctx.today) %}
-<div class="page-head"><h1>{{ cur.name }}</h1><a href="/habits">← Nawyki</a></div>
+<div class="page-head"><div><h1>{{ habit_icon(habit.icon, habit.kind) }}{{ cur.name }}</h1>
+  <p class="muted">{{ 'Rzucam' if habit.kind == 'quit' else 'Buduję' }} · {{ describe(info.latest()) }}</p></div><a href="/habits">← Nawyki</a></div>
+{% if habit.link_url %}<p>{{ habit_link(habit.link_url, habit.link_label, habit.link_url|linkhost, habit.link_url|isvideo) }}</p>{% endif %}
 {% if request.query_params.get('saved') %}
 <p class="notice ok" role="status">Zapisano jako nowa wersja.
   {% if request.query_params.get('eff') %}Zmiany harmonogramu i punktacji obowiązują od {{ request.query_params.get('eff') }}, żeby nie oceniać trwającego okresu według dwóch różnych reguł.{% else %}Obowiązuje od dziś; wcześniejsze dni zachowują dawne zasady.{% endif %}</p>

@@ -1,0 +1,2 @@
+<p><span class="muted">Buduję:</span> {% for key, t in templates.items() if t.get('kind', 'build') == 'build' %}<a href="/habits/new?template={{ key }}">{{ t.name }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+<p><span class="muted">Rzucam:</span> {% for key, t in templates.items() if t.get('kind') == 'quit' %}<a href="/habits/new?template={{ key }}">{{ t.name }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>

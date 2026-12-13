@@ -153,12 +153,24 @@ class Assets:
 assets = Assets()
 
 
+def svg_data_uri(name: str) -> str:
+    """An SVG as a ``data:`` URI (allowed by ``img-src 'self' data:``): no extra request."""
+    from urllib.parse import quote
+
+    p = STATIC_DIR / name
+    if not p.exists():
+        return ""
+    svg = " ".join(p.read_text().split()).replace('"', "'")
+    return "data:image/svg+xml," + quote(svg, safe=" '/:=;,.-()")
+
+
 def build_templates() -> Jinja2Templates:
     t = Jinja2Templates(directory=str(TEMPLATES_DIR))
     env = t.env
     env.autoescape = True
     env.globals.update(
         static=assets.url,
+        FAVICON=svg_data_uri("icons/logo.svg"),
         WEEKDAYS=WEEKDAYS,
         WEEKDAYS_SHORT=WEEKDAYS_SHORT,
         WEEKDAYS_INITIAL=WEEKDAYS_INITIAL,
@@ -178,6 +190,15 @@ def build_templates() -> Jinja2Templates:
         nl2br=lambda s: Markup("<br>").join(Markup.escape(line) for line in (s or "").splitlines()),
     )
     env.globals["fmt_range"] = fmt_range
+    from app import icons
+    from app.links import is_video, link_host
+
+    env.filters.update(linkhost=link_host, isvideo=is_video)
+    env.globals.update(
+        parse_icon=icons.parse,
+        ICON_GROUPS=icons.PRESET_GROUPS,
+        PRESET_EMOJI=icons.PRESET_EMOJI,
+    )
     from app.services.achievements import CATALOG_NAMES, CATALOG_TEXT
 
     env.globals.update(ACH_NAMES=CATALOG_NAMES, ACH_TEXT=CATALOG_TEXT)

@@ -1,47 +1,70 @@
-{% from "_macros.html" import error_list with context %}
+{% from "_macros.html" import error_list, icon_picker, icon with context %}
 {{ error_list(errors) }}
 <input type="hidden" name="template_key" value="{{ f.template_key }}">
-<label for="name">Nazwa</label>
-<input id="name" name="name" type="text" required maxlength="80" value="{{ f.name }}" autocomplete="off">
+
+<fieldset><legend>Rodzaj</legend>
+  <label class="inline"><input type="radio" name="kind" value="build" {{ 'checked' if f.kind != 'quit' }}> Buduję: chcę coś robić regularnie</label>
+  <label class="inline"><input type="radio" name="kind" value="quit" {{ 'checked' if f.kind == 'quit' }}> Rzucam: chcę czegoś nie robić</label>
+  <p class="hint for-quit">Dzień bez wpadki zapisujesz jako „Czysto” (pełne zaliczenie), dzień ograniczony jako „Ograniczone” (minimum), a wpadkę przyciskiem „Wpadka”. Najwygodniej zapisywać wieczorem.</p>
+</fieldset>
+
+<div class="field-row">
+  <div><label for="name">Nazwa</label>
+    <input id="name" name="name" type="text" required maxlength="80" value="{{ f.name }}" autocomplete="off" placeholder="np. Medytacja albo Bez snusa"></div>
+</div>
+{{ icon_picker(f.icon, ICON_GROUPS, PRESET_EMOJI) }}
 
 <div class="field-row">
   <div><label for="weight">Priorytet (ważność dla Ciebie)</label>
     <select id="weight" name="weight">{% for k, v in priorities.items() %}<option value="{{ k }}" {{ 'selected' if f.weight == k }}>{{ k }} – {{ v }}</option>{% endfor %}</select>
-    <p class="hint">Priorytet to osobista ważność, nie czas ani trudność. Wpływa na wagę nawyku w Twoich wynikach.</p></div>
+    <p class="hint">Osobista ważność, nie czas ani trudność. Wpływa na wagę nawyku w Twoich wynikach.</p></div>
   <div><label for="stage">Etap</label>
     <select id="stage" name="stage">{% for k, v in stages.items() %}<option value="{{ k }}" {{ 'selected' if f.stage == k }}>{{ v }}</option>{% endfor %}</select></div>
 </div>
 
 <fieldset><legend>Kiedy</legend>
   {% for k, v in schedules.items() %}
-  <label class="inline"><input type="radio" name="schedule" value="{{ k }}" {{ 'checked' if f.schedule == k }}> {{ v }}</label>
+  <label class="inline{{ ' for-build' if k in ('weekly', 'monthly') }}"><input type="radio" name="schedule" value="{{ k }}" {{ 'checked' if f.schedule == k }}> {{ v }}</label>
   {% endfor %}
   <div class="mt"><span class="hint">Dni tygodnia (dla „W wybrane dni”):</span><br>
     {% for i in range(7) %}<label class="inline"><input type="checkbox" name="weekdays" value="{{ i }}" {{ 'checked' if i in f.weekdays }}> {{ weekday_labels[i] }}</label>{% endfor %}</div>
+  <div class="for-build">
   <label for="target_n">Ile razy (dla „N razy w tygodniu / miesiącu”)</label>
   <input id="target_n" name="target_n" type="number" min="1" max="31" value="{{ f.target_n }}" class="narrow">
   <p class="hint">Cel okresowy dostosowuje się do pauz i startu w trakcie okresu. Pominięty poniedziałek nie oznacza niezrealizowanego celu tygodniowego.</p>
+  </div>
+  <p class="hint for-quit">Nawyk „rzucam” liczy się dzień po dniu: codziennie albo w wybrane dni (np. bez alkoholu w tygodniu pracy).</p>
 </fieldset>
 
 <div class="field-row">
-  <div><label for="minimum_text">Wersja minimalna (2 minuty)</label>
-    <input id="minimum_text" name="minimum_text" type="text" maxlength="160" value="{{ f.minimum_text }}" placeholder="np. 1 minuta">
-    <p class="hint">Tak mała, żeby nie dało się powiedzieć „nie mam czasu”.</p></div>
-  <div><label for="full_text">Pełny cel</label>
-    <input id="full_text" name="full_text" type="text" maxlength="160" value="{{ f.full_text }}" placeholder="np. 15 minut"></div>
+  <div><label for="minimum_text"><span class="for-build">Wersja minimalna (2 minuty)</span><span class="for-quit">Dzień ograniczony (opcjonalnie)</span></label>
+    <input id="minimum_text" name="minimum_text" type="text" maxlength="160" value="{{ f.minimum_text }}" placeholder="np. 1 minuta / najwyżej 1 saszetka">
+    <p class="hint for-build">Tak mała, żeby nie dało się powiedzieć „nie mam czasu”.</p>
+    <p class="hint for-quit">Jeśli rzucasz stopniowo, wpisz granicę, np. najwyżej 1 saszetka. Zostaw puste, jeśli liczy się tylko zero.</p></div>
+  <div><label for="full_text"><span class="for-build">Pełny cel</span><span class="for-quit">Czysty dzień oznacza</span></label>
+    <input id="full_text" name="full_text" type="text" maxlength="160" value="{{ f.full_text }}" placeholder="np. 15 minut / zero przez cały dzień"></div>
 </div>
 
-<details class="more" open><summary>Plan działania (opcjonalny, ale pomaga)</summary>
+<details class="more"><summary>Link (film, playlista, artykuł)</summary>
+  <label for="link_url">Adres</label>
+  <input id="link_url" name="link_url" type="url" inputmode="url" maxlength="500" value="{{ f.link_url }}" placeholder="https://youtube.com/watch?v=…" autocomplete="off">
+  <label for="link_label">Podpis (opcjonalnie)</label>
+  <input id="link_label" name="link_label" type="text" maxlength="60" value="{{ f.link_label }}" placeholder="np. Medytacja 10 min">
+  <p class="hint">Przycisk z linkiem pojawi się przy nawyku na ekranie Dziś. Otwiera się w nowej karcie.</p>
+</details>
+
+<details class="more" {{ 'open' if not f.name }}><summary>Plan działania (opcjonalny, ale pomaga)</summary>
+  <p class="hint">Skąd te pytania? <a href="/guide#plan">Poradnik: plan „jeśli–to”</a></p>
   <label for="identity">Kim się stajesz? (tożsamość)</label>
-  <input id="identity" name="identity" type="text" maxlength="160" value="{{ f.identity }}" placeholder="np. Jestem uważny">
-  <label for="trigger">Po czym to robisz? (wyzwalacz)</label>
-  <input id="trigger" name="trigger" type="text" maxlength="200" value="{{ f.trigger }}" placeholder="np. Po porannej kawie">
+  <input id="identity" name="identity" type="text" maxlength="160" value="{{ f.identity }}" placeholder="np. Jestem uważny / Jestem osobą wolną od nikotyny">
+  <label for="trigger"><span class="for-build">Po czym to robisz? (wyzwalacz)</span><span class="for-quit">Co robisz, gdy przychodzi ochota?</span></label>
+  <input id="trigger" name="trigger" type="text" maxlength="200" value="{{ f.trigger }}" placeholder="np. Po porannej kawie / 10 oddechów i szklanka wody">
   <label for="context">Gdzie / w jakich warunkach?</label>
   <input id="context" name="context" type="text" maxlength="200" value="{{ f.context }}" placeholder="np. Fotel przy oknie, telefon w innym pokoju">
-  <label for="obstacle">Co najprawdopodobniej przeszkodzi?</label>
-  <input id="obstacle" name="obstacle" type="text" maxlength="200" value="{{ f.obstacle }}" placeholder="np. Wczesne spotkania">
+  <label for="obstacle"><span class="for-build">Co najprawdopodobniej przeszkodzi?</span><span class="for-quit">Kiedy najbardziej kusi?</span></label>
+  <input id="obstacle" name="obstacle" type="text" maxlength="200" value="{{ f.obstacle }}" placeholder="np. Wczesne spotkania / kawa i stres">
   <label for="fallback">Jeśli to się zdarzy, to…</label>
-  <input id="fallback" name="fallback" type="text" maxlength="200" value="{{ f.fallback }}" placeholder="np. medytuję przed snem">
+  <input id="fallback" name="fallback" type="text" maxlength="200" value="{{ f.fallback }}" placeholder="np. medytuję przed snem / żuję gumę i wychodzę na 5 minut">
   <label for="motivation">Dlaczego to dla Ciebie ważne?</label>
   <textarea id="motivation" name="motivation" maxlength="1000">{{ f.motivation }}</textarea>
 </details>

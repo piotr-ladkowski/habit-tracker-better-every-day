@@ -161,7 +161,7 @@ def test_snapshot_of_a_cleanly_closed_wal_database_works(tmp_path):
     upgrade_database(settings, db)
     db.dispose()
     r = snapshot(settings.database_path, tmp_path / "out" / "x.sqlite3")
-    assert r.ok and r.alembic_revision == "0001"
+    assert r.ok and r.alembic_revision == "0002"
 
 
 def test_failed_snapshot_leaves_nothing_behind(tmp_path):

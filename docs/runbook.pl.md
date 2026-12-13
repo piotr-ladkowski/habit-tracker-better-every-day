@@ -279,3 +279,10 @@ W aplikacji: Ustawienia → Eksport (CSV z historią i JSON). Z linii poleceń:
 * Zmiana adresu Google osoby: `ALLOWED_EMAILS` + `python -m app.cli rebind-user --email <stary> --yes`,
   potem pierwsze logowanie wiąże nową tożsamość.
 * Zmiana AUD lub team domain: zaktualizuj Secret i zrestartuj.
+
+### D6. Migracja `0002` (ikony, linki, nawyki „rzucam”)
+
+Migracja tylko dodaje cztery kolumny do `habits` (`kind`, `icon`, `link_url`, `link_label`) poleceniem
+`ALTER TABLE ADD COLUMN`, każdą z wartością domyślną. Istniejące nawyki stają się nawykami typu
+„buduję”, bez ikony i linku. Żadna tabela nie jest przebudowywana, żaden wiersz nie jest zmieniany
+ani usuwany. Jak każda migracja startuje dopiero po zweryfikowanej migawce `pre-upgrade-*` (D3).

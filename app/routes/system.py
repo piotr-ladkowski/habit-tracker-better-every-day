@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.migrate import schema_compatible
 
@@ -45,3 +45,15 @@ def metrics(request: Request):
         return PlainTextResponse("not found", status_code=404)
     body, ctype = request.app.state.metrics.render()
     return Response(body, media_type=ctype)
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Browsers ask for this path on their own (e.g. on a JSON export). No data, no auth."""
+    from app.ui import STATIC_DIR  # noqa: PLC0415
+
+    return FileResponse(
+        STATIC_DIR / "icons" / "favicon.ico",
+        media_type="image/x-icon",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )

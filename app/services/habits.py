@@ -8,10 +8,12 @@ from datetime import date, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app import icons
 from app import models as m
 from app.db import utcnow
 from app.domain.dates import next_period_start
 from app.domain.types import FLEX_KIND
+from app.links import normalize_url
 from app.services.errors import NotFound, ServiceError
 from app.services.loader import weekday_bits
 
@@ -23,6 +25,8 @@ PRIORITIES = {
     4: "Bardzo ważny",
     5: "Fundamentalny",
 }
+KINDS = {"build": "Buduję (robię coś)", "quit": "Rzucam (nie robię czegoś)"}
+QUIT_SCHEDULES = ("daily", "weekdays")
 SCHEDULE_LABELS = {
     "daily": "Codziennie",
     "weekdays": "W wybrane dni tygodnia",
@@ -31,6 +35,7 @@ SCHEDULE_LABELS = {
 }
 TEMPLATES: dict[str, dict] = {
     "meditation": dict(
+        icon="l:wind",
         name="Medytacja",
         category="Umysł",
         identity="Jestem uważny",
@@ -41,6 +46,7 @@ TEMPLATES: dict[str, dict] = {
         weight=4,
     ),
     "journaling": dict(
+        icon="l:notebook-pen",
         name="Dziennik",
         category="Umysł",
         identity="Jestem osobą, która pisze",
@@ -51,6 +57,7 @@ TEMPLATES: dict[str, dict] = {
         weight=3,
     ),
     "reading": dict(
+        icon="l:book-open",
         name="Czytanie",
         category="Umysł",
         identity="Jestem czytelnikiem",
@@ -61,6 +68,7 @@ TEMPLATES: dict[str, dict] = {
         weight=3,
     ),
     "exercise": dict(
+        icon="l:dumbbell",
         name="Trening",
         category="Ciało",
         identity="Jestem osobą aktywną",
@@ -73,6 +81,7 @@ TEMPLATES: dict[str, dict] = {
         fallback="Jeśli pada, to trening w domu",
     ),
     "walking": dict(
+        icon="l:footprints",
         name="Spacer",
         category="Ciało",
         identity="Jestem osobą w ruchu",
@@ -83,6 +92,7 @@ TEMPLATES: dict[str, dict] = {
         weight=3,
     ),
     "deep_work": dict(
+        icon="l:timer",
         name="Głęboka praca",
         category="Praca",
         identity="Jestem osobą skupioną",
@@ -95,6 +105,7 @@ TEMPLATES: dict[str, dict] = {
         weight=4,
     ),
     "language": dict(
+        icon="l:languages",
         name="Nauka języka",
         category="Rozwój",
         identity="Jestem uczniem języka",
@@ -105,6 +116,7 @@ TEMPLATES: dict[str, dict] = {
         weight=3,
     ),
     "sleep": dict(
+        icon="l:bed",
         name="Rutyna snu",
         category="Ciało",
         identity="Jestem osobą wypoczętą",
@@ -115,6 +127,7 @@ TEMPLATES: dict[str, dict] = {
         weight=4,
     ),
     "creative": dict(
+        icon="l:palette",
         name="Praktyka twórcza",
         category="Rozwój",
         identity="Jestem twórcą",
@@ -124,6 +137,59 @@ TEMPLATES: dict[str, dict] = {
         target_n=3,
         trigger="Po kolacji",
         fallback="Jeśli brak pomysłu, to szkic lub notatka",
+        weight=3,
+    ),
+    # "Quit" habits: a clean day is a full success, a reduced day is the minimum, a slip is a miss.
+    "no_snus": dict(
+        icon="l:cigarette-off",
+        kind="quit",
+        name="Bez snusa",
+        category="Zdrowie",
+        identity="Jestem osobą wolną od nikotyny",
+        minimum_text="Najwyżej 1 saszetka",
+        full_text="Zero przez cały dzień",
+        trigger="Gdy przychodzi ochota: 10 oddechów i szklanka wody",
+        obstacle="Kawa, stres, wyjście ze znajomymi",
+        fallback="Jeśli bardzo ciągnie, to guma lub 5 minut spaceru",
+        weight=5,
+    ),
+    "no_alcohol": dict(
+        icon="l:wine-off",
+        kind="quit",
+        name="Bez alkoholu",
+        category="Zdrowie",
+        identity="Jestem osobą, która nie potrzebuje alkoholu",
+        minimum_text="Najwyżej jeden drink",
+        full_text="Zero alkoholu",
+        trigger="Przy wyjściu: zamawiam najpierw coś bezalkoholowego",
+        obstacle="Imprezy i namowy",
+        fallback="Jeśli ktoś namawia, to mówię, że prowadzę",
+        weight=4,
+    ),
+    "no_phone_bed": dict(
+        icon="l:phone-off",
+        kind="quit",
+        name="Bez telefonu w łóżku",
+        category="Umysł",
+        identity="Jestem osobą, która dobrze śpi",
+        minimum_text="Najwyżej 10 minut",
+        full_text="Telefon ładuje się poza sypialnią",
+        trigger="Po umyciu zębów odkładam telefon na ładowarkę w kuchni",
+        obstacle="Budzik w telefonie",
+        fallback="Jeśli potrzebuję budzika, to tryb samolotowy i ekran w dół",
+        weight=3,
+    ),
+    "no_sweets": dict(
+        icon="l:candy-off",
+        kind="quit",
+        name="Bez słodyczy",
+        category="Ciało",
+        identity="Jem tak, żeby mieć energię",
+        minimum_text="Jedna mała porcja",
+        full_text="Zero słodyczy",
+        trigger="Po obiedzie: owoc albo herbata",
+        obstacle="Słodycze w biurze",
+        fallback="Jeśli mam ochotę, to orzechy albo owoc",
         weight=3,
     ),
 }
@@ -157,6 +223,12 @@ class HabitForm:
     goal_ids: list[int] = field(default_factory=list)
     template_key: str = ""
     start_date: date | None = None  # only used when creating (backfill)
+    # habit-level presentation (not versioned)
+    kind: str = "build"
+    icon: str = ""
+    icon_custom: str = ""
+    link_url: str = ""
+    link_label: str = ""
 
     def validate(self) -> list[str]:
         errs: list[str] = []
@@ -181,6 +253,23 @@ class HabitForm:
             errs.append("Zaliczenie minimum: od 10% do 90%.")
         if self.visibility not in ("shared", "private"):
             errs.append("Nieprawidłowa widoczność.")
+        if self.kind not in KINDS:
+            errs.append("Nieprawidłowy rodzaj nawyku.")
+        elif self.kind == "quit" and self.schedule not in QUIT_SCHEDULES:
+            errs.append("Nawyk „rzucam” planujesz na dni: codziennie albo w wybrane dni tygodnia.")
+        icon = icons.normalize(self.icon, self.icon_custom)
+        if icon is None:
+            errs.append("Ikona: wybierz z listy albo wpisz jedno emoji.")
+        else:
+            self.icon, self.icon_custom = icon, ""
+        url = normalize_url(self.link_url)
+        if url is None:
+            errs.append("Link: podaj adres strony, np. https://youtube.com/…")
+        else:
+            self.link_url = url
+        self.link_label = self.link_label.strip()
+        if len(self.link_label) > 60:
+            errs.append("Opis linku: maksymalnie 60 znaków.")
         for label, val, cap in (
             ("Opis", self.description, 1000),
             ("Motywacja", self.motivation, 1000),
@@ -259,7 +348,16 @@ def form_from_version(v: m.HabitVersion, habit: m.Habit, goal_ids: list[int]) ->
         common_habit_id=habit.common_habit_id,
         goal_ids=goal_ids,
         template_key=habit.template_key or "",
+        kind=habit.kind,
+        icon=habit.icon,
+        link_url=habit.link_url,
+        link_label=habit.link_label,
     )
+
+
+def _apply_habit_fields(habit: m.Habit, f: HabitForm) -> None:
+    habit.kind, habit.icon = f.kind, f.icon
+    habit.link_url, habit.link_label = f.link_url, f.link_label if f.link_url else ""
 
 
 def _link_goals(s: Session, user_id: int, habit_id: int, goal_ids: list[int]) -> None:
@@ -313,6 +411,8 @@ def create_habit(s: Session, user_id: int, f: HabitForm, today: date) -> m.Habit
         user_id=user_id,
         template_key=f.template_key or None,
         common_habit_id=_resolve_common(s, user_id, f),
+        kind=f.kind,
+        icon=f.icon,
     )
     s.add(habit)
     s.flush()
@@ -325,6 +425,7 @@ def create_habit(s: Session, user_id: int, f: HabitForm, today: date) -> m.Habit
         m.HabitVersion(habit_id=habit.id, effective_from=start, active=True, **_version_values(f))
     )
     _link_goals(s, user_id, habit.id, f.goal_ids)
+    _apply_habit_fields(habit, f)
     return habit
 
 
@@ -397,6 +498,7 @@ def edit_habit(
     s.add(final)
     habit.common_habit_id = _resolve_common(s, user_id, f, habit.id)
     _link_goals(s, user_id, habit.id, f.goal_ids)
+    _apply_habit_fields(habit, f)
     s.flush()
     return final, eff
 

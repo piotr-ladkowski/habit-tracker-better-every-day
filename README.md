@@ -7,6 +7,11 @@ It is built around one idea: *small things done regularly, and an easy way back 
 Today is the home page, logging is one tap with no confirmation dialogs, a miss is a fact
 you can recover from rather than a failure, and unknown data is never counted as a success.
 
+Habits can be ones you **build** (one tap: *Full* or *Minimum*) or ones you **quit** (*Clean*,
+*Reduced* or *Slip*, with days since the last slip). Each habit can have an icon (a curated Lucide set
+or any emoji) and a link, for example to a meditation video. The in-app **habit guide** (`/guide`)
+explains each research or book idea and points to the field that implements it.
+
 | | |
 |---|---|
 | Stack | Python 3.13, FastAPI + Uvicorn (one worker), Jinja2 + HTMX fragments, native CSS, a little vanilla JS, Chart.js and Lucide icons served locally (no CDN) |

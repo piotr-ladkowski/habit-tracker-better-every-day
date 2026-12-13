@@ -18,7 +18,7 @@ from app.services import entries as entry_svc
 from app.services import habits as habit_svc
 from app.services.errors import Conflict, ServiceError
 from app.services.loader import load_user
-from app.services.today import build_row, build_today, entry_meta, friend_today
+from app.services.today import build_row, build_today, entry_meta, friend_today, last_slips
 from app.ui import render
 
 router = APIRouter()
@@ -33,7 +33,8 @@ def _view(s, ctx: Ctx, day: date):
     since = _since(day, ctx.today)
     loaded = load_user(s, ctx.user.id, ctx.today, ctx.week_start, since=since)
     meta = entry_meta(s, ctx.user.id, day - timedelta(days=1), day)
-    return loaded, build_today(loaded, day, meta), meta
+    slips = last_slips(s, ctx.user.id, day)
+    return loaded, build_today(loaded, day, meta, slips), (meta, slips)
 
 
 @router.get("/")
@@ -78,9 +79,13 @@ def today_page(request: Request, d: date | None = Query(None), ctx: Ctx = Depend
 def _row_response(
     request, ctx, s, habit_id: int, day: date, message=None, status=200, saved=False, headers=None
 ):
-    loaded, view, meta = _view(s, ctx, day)
+    loaded, view, (meta, slips) = _view(s, ctx, day)
     info = loaded.habits.get(habit_id)
-    row = build_row(info, loaded.facts, day, meta.get(habit_id, {})) if info else None
+    row = (
+        build_row(info, loaded.facts, day, meta.get(habit_id, {}), slips.get(habit_id))
+        if info
+        else None
+    )
     if row is None:  # habit no longer applies on that day (e.g. just archived)
         return fragment(request, "partials/empty.html", ctx, status=status, headers=headers)
     return fragment(

@@ -11,3 +11,8 @@ router = APIRouter()
 @router.get("/help")
 def help_page(request: Request, ctx: Ctx = Depends(get_ctx)):
     return render(request, "help.html", ctx, nav="help")
+
+
+@router.get("/guide")
+def guide_page(request: Request, ctx: Ctx = Depends(get_ctx)):
+    return render(request, "guide.html", ctx, nav="guide")

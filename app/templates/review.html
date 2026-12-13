@@ -43,12 +43,12 @@
 <h2>Automatyzm (opcjonalnie, raz na kilka tygodni)</h2>
 <p class="muted">Trzy krótkie pytania, by zobaczyć zmianę w czasie. To nie jest codzienny obowiązek i nie daje punktów.</p>
 {% for hid, name in due %}
-<form method="post" action="/review/assess" class="field-row"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><input type="hidden" name="habit_id" value="{{ hid }}"><input type="hidden" name="week" value="{{ ws.isoformat() }}">
-  <div><strong>{{ name }}</strong></div>
+<form method="post" action="/review/assess" class="assess"><input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}"><input type="hidden" name="habit_id" value="{{ hid }}"><input type="hidden" name="week" value="{{ ws.isoformat() }}">
+  <h3>{{ name }}</h3>
   <div><label for="r{{ hid }}">Pamiętam bez przypomnień (1–5)</label><select id="r{{ hid }}" name="remembers">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
   <div><label for="n{{ hid }}">Robię to naturalnie (1–5)</label><select id="n{{ hid }}" name="natural">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
   <div><label for="e{{ hid }}">Wysiłek psychiczny (1 = mały, 5 = duży)</label><select id="e{{ hid }}" name="effort">{% for i in range(1,6) %}<option>{{ i }}</option>{% endfor %}</select></div>
-  <div class="align-end"><button class="btn small" type="submit">Zapisz</button></div></form>
+  <div class="actions"><button class="btn small" type="submit">Zapisz</button></div></form>
 {% endfor %}{% endif %}
 
 <h2>Refleksja</h2>

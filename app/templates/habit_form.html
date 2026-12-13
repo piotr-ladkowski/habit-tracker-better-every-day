@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_macros.html" import habit_icon, icon with context %}
 {% block title %}Nowy nawyk{% endblock %}
 {% block content %}
-<h1>Nowy nawyk</h1>
+<div class="page-head"><h1>Nowy nawyk</h1><a href="/habits">← Nawyki</a></div>
 {% if not f.name and not f.template_key %}
-<p class="muted">Zacznij od szablonu (możesz zmienić w nim wszystko):
-{% for key, t in templates.items() %}<a href="/habits/new?template={{ key }}">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+<p class="muted">Możesz zacząć od szablonu i zmienić w nim wszystko albo wypełnić formularz od zera.</p>
+{% include "partials/template_links.html" %}
 {% endif %}
 <form method="post" action="/habits">
   <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
@@ -14,6 +15,6 @@
     <input id="start_date" name="start_date" type="date" max="{{ ctx.today.isoformat() }}" value="">
     <p class="hint">Wcześniejsza data pozwala uzupełnić historię. Dni bez wpisu liczą się jako niezapisane, nigdy jako sukces.</p>
   </details>
-  <div class="actions"><button class="btn primary" type="submit">Zapisz nawyk</button><a class="btn" href="/habits">Anuluj</a></div>
+  <div class="actions"><button class="btn primary" type="submit">{{ icon('check') }} Zapisz nawyk</button><a class="btn" href="/habits">Anuluj</a></div>
 </form>
 {% endblock %}
